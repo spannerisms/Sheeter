@@ -3,6 +3,7 @@
 /// <summary>
 /// Represents a bitmap image with 8-bits-per-pixel indexed colors.
 /// </summary>
+/// <inheritdoc cref="IndexedTileViewport" path="//remarks"/>
 public unsafe sealed class IndexedBitmap : IDisposable {
 	private byte* _pointer;
 
@@ -55,7 +56,7 @@ public unsafe sealed class IndexedBitmap : IDisposable {
 		Width = width;
 		Height = height;
 		BytesPerRow = width;
-		_pointer = NativeMemory.AllocNice<byte>(width * height);
+		_pointer = NativeMemory.AllocRectangle<byte>(width, height);
 		_ownsPixels = true;
 		Clear();
 	}
@@ -66,10 +67,13 @@ public unsafe sealed class IndexedBitmap : IDisposable {
 	/// <remarks>
 	/// <paramref name="handle"/> should point to pinned or unmanaged data that is already
 	/// in a valid 8-bits-per-pixel indexed format.
+	/// <para>
+	/// For Windows interop, <paramref name="bytesPerRow"/> should be a multiple of 4.
+	/// </para>
 	/// </remarks>
 	/// <param name="width">The width of the image.</param>
 	/// <param name="height">The height of the image.</param>
-	/// <param name="bytesPerRow">The number of bytes per row in the image. This value be a multiple of 4.</param>
+	/// <param name="bytesPerRow">The number of bytes per row in the image.</param>
 	/// <param name="handle">
 	/// A pointer to the indexed data.
 	/// This should be an existing block of memory that has already been pinned or is unmanaged.

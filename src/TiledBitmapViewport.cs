@@ -3,6 +3,7 @@
 /// <summary>
 /// Provides an aligned view over the tiles in a bitmap.
 /// </summary>
+/// <inheritdoc cref="IndexedTileViewport" path="//remarks"/>
 public readonly ref struct TiledBitmapViewport {
 	internal const int TileDimension = IndexedTile.TileDimension;
 
@@ -48,25 +49,24 @@ public readonly ref struct TiledBitmapViewport {
 	/// <exception cref="ArgumentOutOfRangeException">If the viewport escapes the bounds of the source.</exception>
 	public TiledBitmapViewport(SheeterBitmap image, int x, int y, int tilesWidth, int tilesHeight) {
 		ArgumentNullException.ThrowIfNull(image);
-
-		int stride = image.Width;
-		ErrorHelpers.ThrowIfBadViewPort(stride, image.Height, x, y, tilesWidth *= TileDimension, tilesHeight * TileDimension);
+		ErrorHelpers.ThrowIfBadTiledViewport(image.Width, image.Height, x, y, tilesWidth, tilesHeight);
 
 		Width = tilesWidth;
 		Height = tilesHeight;
 
+		int stride = image.Width;
 		_pixelsPerRow = stride;
 		_reference = ref MemoryHelpers.GetPixelRef(ref image.GetPixelsReference(), x, y, stride);
 	}
 
 	/// <inheritdoc cref="TiledBitmapViewport(SheeterBitmap, int, int, int, int)"/>
 	public TiledBitmapViewport(BitmapViewport image, int x, int y, int tilesWidth, int tilesHeight) {
-		int stride = image._pixelsPerRow;
-		ErrorHelpers.ThrowIfBadViewPort(stride, image.Height, x, y, tilesWidth *= TileDimension, tilesHeight * TileDimension);
+		ErrorHelpers.ThrowIfBadTiledViewport(image.Width, image.Height, x, y, tilesWidth, tilesHeight);
 
 		Width = tilesWidth;
 		Height = tilesHeight;
 
+		int stride = image._pixelsPerRow;
 		_pixelsPerRow = stride;
 		_reference = ref MemoryHelpers.GetPixelRef(ref image._reference, x, y, stride);
 	}
@@ -98,18 +98,16 @@ public readonly ref struct TiledBitmapViewport {
 	/// Creates a slice of this viewport at the given coordinates
 	/// with the given width and height.
 	/// </summary>
-	/// <param name="tilesX">The X-coordinate in tiles of the top-left tile of the new viewport.</param>
-	/// <param name="tilesY">The Y-coordinate in tiles of the top-left tile of the new viewport.</param>
+	/// <param name="tileX">The X-coordinate in tiles of the top-left tile of the new viewport.</param>
+	/// <param name="tileY">The Y-coordinate in tiles of the top-left tile of the new viewport.</param>
 	/// <param name="tilesWidth">The width in tiles of the new viewport.</param>
 	/// <param name="tilesHeight">The height in tiles of the new viewport.</param>
 	/// <returns>A new viewport.</returns>
 	/// <exception cref="ArgumentOutOfRangeException">If the slice escapes the bounds of the viewport.</exception>
-	public TiledBitmapViewport Slice(int tilesX, int tilesY, int tilesWidth, int tilesHeight) {
-		tilesX *= TileDimension;
-		tilesY *= TileDimension;
-		ErrorHelpers.ThrowIfBadViewPort(Width, Height, tilesX, tilesY, tilesWidth *= TileDimension, tilesHeight * TileDimension);
+	public TiledBitmapViewport Slice(int tileX, int tileY, int tilesWidth, int tilesHeight) {
+		ErrorHelpers.ThrowIfBadViewport(Width, Height, tileX, tileY, tilesWidth, tilesHeight);
 
-		return new TiledBitmapViewport(ref _reference, tilesX, tilesY, tilesWidth, tilesHeight, _pixelsPerRow);
+		return new TiledBitmapViewport(ref _reference, tileX * TileDimension, tileY * TileDimension, tilesWidth, tilesHeight, _pixelsPerRow);
 	}
 
 	/// <summary>

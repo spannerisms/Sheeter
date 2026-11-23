@@ -7,7 +7,7 @@ namespace Sheeter;
 /// Represents an 8-by-8 pixel square of indexed color values.
 /// <para>
 /// This is a managed wrapper for <see cref="IndexedTile"/>
-/// to faciliate more direct manipulation without the performance concerns
+/// to facilitate more direct manipulation without the performance concerns
 /// inherent to large struct types.
 /// </para>
 /// </summary>

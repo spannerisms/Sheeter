@@ -6,17 +6,24 @@ namespace Sheeter;
 internal static class MemoryHelpers {
 	[StackTraceHidden]
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
-	internal static Span<T> UnsafeCreateSpanFromBytes<T>(ReadOnlySpan<byte> source, int offset, int count) where T : unmanaged {
-		return MemoryMarshal.CreateSpan(ref Unsafe.As<byte, T>(ref Unsafe.Add(ref MemoryMarshal.GetReference(source), offset)), count);
+	internal static Span<T> UnsafeCreateSpanFromBytes<T>(ReadOnlySpan<byte> source, int count) where T : unmanaged {
+		return MemoryMarshal.CreateSpan(ref Unsafe.As<byte, T>(ref MemoryMarshal.GetReference(source)), count);
 	}
 
 	[StackTraceHidden]
 	internal static Span<T> CreateSpanFromBytes<T>(ReadOnlySpan<byte> source, int offset, int count) where T : unmanaged {
-		if (source.Length < (Unsafe.SizeOf<T>() * count) + offset) {
+		ArgumentOutOfRangeException.ThrowIfNegative(offset);
+		ArgumentOutOfRangeException.ThrowIfNegative(count);
+
+		// Span.Length is an int, so use int
+		int newSize = checked(Unsafe.SizeOf<T>() * count);
+		source = source[offset..];
+
+		if (source.Length < newSize) {
 			ErrorHelpers.ThrowBadArgument("Source is too short.");
 		}
 
-		return UnsafeCreateSpanFromBytes<T>(source, offset, count);
+		return UnsafeCreateSpanFromBytes<T>(source, count);
 	}
 
 	[StackTraceHidden]
@@ -28,25 +35,38 @@ internal static class MemoryHelpers {
 			ErrorHelpers.ThrowBadArgument($"Source must be a length that is a multiple of the target size ({size}).");
 		}
 
-		return UnsafeCreateSpanFromBytes<T>(source, 0, count);
+		return UnsafeCreateSpanFromBytes<T>(source, count);
 	}
 
 	[StackTraceHidden]
 	internal static Span<T> TryCreateSpanFromBytes<T>(ReadOnlySpan<byte> source, int offset, int count, out bool success) where T : unmanaged {
-		success = source.Length >= (Unsafe.SizeOf<T>() * count) + offset;
-		return success ? UnsafeCreateSpanFromBytes<T>(source, 0, count) : [];
+		if ((uint) offset > source.Length || count < 0) {
+			success = false;
+			return [];
+		}
+
+		source = source[offset..];
+
+		success = source.Length >= (Unsafe.SizeOf<T>() * (long) count);
+		return success ? UnsafeCreateSpanFromBytes<T>(source, count) : [];
 	}
 
 	[StackTraceHidden]
 	internal static Span<T> TryCreateSpanFromBytes<T>(ReadOnlySpan<byte> source, out bool success) where T : unmanaged {
 		var (count, rem) = Math.DivRem(source.Length, Unsafe.SizeOf<T>());
 		success = rem == 0;
-		return success ? UnsafeCreateSpanFromBytes<T>(source, 0, count) : [];
+		return success ? UnsafeCreateSpanFromBytes<T>(source, count) : [];
 	}
 
 	extension(NativeMemory) {
 		internal unsafe static T* AllocNice<T>(int ct) where T : unmanaged {
-			return (T*) NativeMemory.AlignedAlloc((nuint) (sizeof(T) * ct), 64);
+			nuint alloc = checked((nuint) (sizeof(T) * (long) ct));
+			return (T*) NativeMemory.AlignedAlloc(alloc, 64);
+		}
+
+		internal unsafe static T* AllocRectangle<T>(int width, int height) where T : unmanaged {
+			nuint alloc = checked((nuint) (sizeof(T) * (long) width * height));
+			return (T*) NativeMemory.AlignedAlloc(alloc, 64);
 		}
 	}
 

@@ -15,7 +15,7 @@ The Sheeter library contains various structure types to represent tile data, for
 
 1. Create a `SheeterBitmap` instance using `new SheeterBitmap(file)` to load an image from a file. *Note: This type is disposable.*
 1. Create a `PaletteSet` and populate it to map colors to indices.
-1. Use `SheeterImage.CreateIndexedTiles` to create a collection of indexed-color 8x8 tiles from the image.
+1. Use `SheeterBitmap.CreateIndexedTiles` to create a collection of indexed-color 8x8 tiles from the image.
 1. Use `GraphicsTile.ConvertAllTiles<TFormat>` to convert to the desired tile format.
 
 *Example:*

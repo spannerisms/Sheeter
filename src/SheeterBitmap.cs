@@ -69,7 +69,7 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 		Width = width;
 		Height = height;
 		PixelsPerRow = width;
-		_pointer = NativeMemory.AllocNice<SheetColor>(width * height);
+		_pointer = NativeMemory.AllocRectangle<SheetColor>(width, height);
 		_ownsPixels = true;
 
 		Clear();
@@ -129,7 +129,7 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 	/// <param name="file">The file to open.</param>
 	public SheeterBitmap(FileInfo file) {
 		ArgumentNullException.ThrowIfNull(file);
-		FileStream stream = file.OpenRead();
+		using FileStream stream = file.OpenRead();
 		(Width, Height) = GetImage(stream);
 		PixelsPerRow = Width;
 		_ownsPixels = true;
@@ -154,7 +154,7 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 
 		SKImageInfo info = new(width, height, SKColorType.Bgra8888, SKAlphaType.Unpremul);
 
-		_pointer = NativeMemory.AllocNice<SheetColor>(width * height);
+		_pointer = NativeMemory.AllocRectangle<SheetColor>(width, height);
 	
 		codec.GetPixels(info, (nint) _pointer);
 

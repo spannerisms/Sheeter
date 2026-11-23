@@ -5,13 +5,14 @@ namespace Sheeter;
 [StackTraceHidden]
 internal static class ErrorHelpers {
 	internal const string BadImageX = "X coordinate must be a non-negative number less than the image's width.";
-	internal const string BadImageY = "Y coordinate must be a non-negative number less than the image's width.";
+	internal const string BadImageY = "Y coordinate must be a non-negative number less than the image's height.";
 	internal const string BadTileRow = "Selected row must be a non-negative number less than 8.";
 
 	internal const string TileOutOfRange = "Selected tile is out of bounds.";
 	internal const string PixelOutOfRange = "Selected pixel is out of bounds.";
 
 	internal const string InvalidTileFlip = "Invalid flip type.";
+	internal const string OoBViewport = "Viewport escapes bounds of source.";
 
 	[DoesNotReturn]
 	internal static void ThrowBadArgument(string message) {
@@ -29,8 +30,8 @@ internal static class ErrorHelpers {
 	}
 
 	[DoesNotReturn]
-	internal static void ThrowInvalidOperation() {
-		throw new InvalidOperationException();
+	internal static void ThrowInvalidEnumerator() {
+		throw new InvalidOperationException("Invalid enumator state.");
 	}
 
 	[DoesNotReturn]
@@ -44,11 +45,22 @@ internal static class ErrorHelpers {
 		}
 	}
 
-	internal static void ThrowIfBadViewPort(int sourceWidth, int sourceHeight, int x, int y, int width, int height) {
+	internal static void ThrowIfBadViewport(int sourceWidth, int sourceHeight, int x, int y, int width, int height) {
+		if (width < 1 || height < 1 ||
+			(uint) x > sourceWidth || ((long) x + width) > sourceWidth ||
+			(uint) y > sourceHeight || ((long) y + height) > sourceHeight) {
+			ThrowOutOfRangeArgument(OoBViewport);
+		}
+	}
+
+	internal static void ThrowIfBadTiledViewport(int sourceWidth, int sourceHeight, int x, int y, long width, long height) {
+		width *= IndexedTile.TileDimension;
+		height *= IndexedTile.TileDimension;
+
 		if (width < 1 || height < 1 ||
 			(uint) x > sourceWidth || (x + width) > sourceWidth ||
 			(uint) y > sourceHeight || (y + height) > sourceHeight) {
-			ThrowOutOfRangeArgument("Viewport escapes bounds of source.");
+			ThrowOutOfRangeArgument(OoBViewport);
 		}
 	}
 }

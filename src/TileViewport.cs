@@ -3,6 +3,7 @@
 /// <summary>
 /// Provides a view over the pixels in an 8x8 region of an image.
 /// </summary>
+/// <inheritdoc cref="IndexedTileViewport" path="//remarks"/>
 public readonly ref struct TileViewport {
 	internal const int TileDimension = IndexedTile.TileDimension;
 	private readonly ref SheetColor _reference;
@@ -14,7 +15,7 @@ public readonly ref struct TileViewport {
 	/// <exception cref="ArgumentOutOfRangeException">If the viewport escapes the bounds of the source.</exception>
 	public TileViewport(SheeterBitmap image, int x, int y) {
 		ArgumentNullException.ThrowIfNull(image);
-		ErrorHelpers.ThrowIfBadViewPort(image.Width, image.Height, x, y, TileDimension, TileDimension);
+		ErrorHelpers.ThrowIfBadViewport(image.Width, image.Height, x, y, TileDimension, TileDimension);
 
 		int pixelsPerRow = image.PixelsPerRow;
 
@@ -27,7 +28,7 @@ public readonly ref struct TileViewport {
 	/// </summary>
 	/// <exception cref="ArgumentOutOfRangeException">If the viewport escapes the bounds of the source.</exception>
 	public TileViewport(BitmapViewport image, int x, int y) {
-		ErrorHelpers.ThrowIfBadViewPort(image.Width, image.Height, x, y, TileDimension, TileDimension);
+		ErrorHelpers.ThrowIfBadViewport(image.Width, image.Height, x, y, TileDimension, TileDimension);
 
 		int ppr = image._pixelsPerRow;
 		_pixelsPerRow = ppr;

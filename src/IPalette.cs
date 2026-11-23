@@ -5,7 +5,7 @@
 /// </summary>
 public interface IPalette : IEnumerable<SheetColor> {
 	/// <summary>
-	/// Searches this palette for <paramref name="color"/> and returns the first index of it.
+	/// Searches this palette for <paramref name="color"/> and returns the first index where it appears.
 	/// If not found, this method will return 0.
 	/// </summary>
 	/// <remarks>

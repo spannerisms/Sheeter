@@ -3,6 +3,7 @@
 /// <summary>
 /// Provides an aligned view over the tiles in a bitmap.
 /// </summary>
+/// <inheritdoc cref="IndexedTileViewport" path="//remarks"/>
 public readonly ref struct TiledIndexedBitmapViewport {
 	internal const int TileDimension = IndexedTile.TileDimension;
 
@@ -38,36 +39,33 @@ public readonly ref struct TiledIndexedBitmapViewport {
 	/// <inheritdoc cref="TiledBitmapViewport(SheeterBitmap, int, int, int, int)"/>
 	public TiledIndexedBitmapViewport(IndexedBitmap image, int x, int y, int tilesWidth, int tilesHeight) {
 		ArgumentNullException.ThrowIfNull(image);
-
-		int stride = image.Width;
-		ErrorHelpers.ThrowIfBadViewPort(stride, image.Height, x, y, tilesWidth *= TileDimension, tilesHeight * TileDimension);
+		ErrorHelpers.ThrowIfBadTiledViewport(image.Width, image.Height, x, y, tilesWidth, tilesHeight);
 
 		Width = tilesWidth;
 		Height = tilesHeight;
 
+		int stride = image.BytesPerRow;
 		_bytesPerRow = stride;
 		_reference = ref MemoryHelpers.GetPixelRef(ref image.GetPixelsReference(), x, y, stride);
 	}
 
 	/// <inheritdoc cref="TiledBitmapViewport(SheeterBitmap, int, int, int, int)"/>
 	public TiledIndexedBitmapViewport(IndexedBitmapViewport image, int x, int y, int tilesWidth, int tilesHeight) {
-		int stride = image._bytesPerRow;
-		ErrorHelpers.ThrowIfBadViewPort(stride, image.Height, x, y, tilesWidth *= TileDimension, tilesHeight * TileDimension);
+		ErrorHelpers.ThrowIfBadTiledViewport(image.Width, image.Height, x, y, tilesWidth, tilesHeight);
 
 		Width = tilesWidth;
 		Height = tilesHeight;
 
+		int stride = image._bytesPerRow;
 		_bytesPerRow = stride;
 		_reference = ref MemoryHelpers.GetPixelRef(ref image._reference, x, y, stride);
 	}
 
 	/// <inheritdoc cref="TiledBitmapViewport.Slice(int, int, int, int)"/>
-	public TiledIndexedBitmapViewport Slice(int tilesX, int tilesY, int tilesWidth, int tilesHeight) {
-		tilesX *= TileDimension;
-		tilesY *= TileDimension;
-		ErrorHelpers.ThrowIfBadViewPort(Width, Height, tilesX, tilesY, tilesWidth *= TileDimension, tilesHeight * TileDimension);
+	public TiledIndexedBitmapViewport Slice(int tileX, int tileY, int tilesWidth, int tilesHeight) {
+		ErrorHelpers.ThrowIfBadViewport(Width, Height, tileX, tileY, tilesWidth, tilesHeight);
 
-		return new TiledIndexedBitmapViewport(ref _reference, tilesX, tilesY, tilesWidth, tilesHeight, _bytesPerRow);
+		return new TiledIndexedBitmapViewport(ref _reference, tileX * TileDimension, tileY * TileDimension, tilesWidth, tilesHeight, _bytesPerRow);
 	}
 
 	/// <inheritdoc cref="TiledBitmapViewport(SheeterBitmap)"/>

@@ -3,6 +3,7 @@
 /// <summary>
 /// Provides a view over a rectangular portion of a bitmap.
 /// </summary>
+/// <inheritdoc cref="IndexedTileViewport" path="//remarks"/>
 public readonly ref struct BitmapViewport {
 	internal readonly ref SheetColor _reference;
 	internal readonly int _pixelsPerRow;
@@ -57,7 +58,7 @@ public readonly ref struct BitmapViewport {
 	/// <exception cref="ArgumentOutOfRangeException">If the viewport escapes the bounds of the source.</exception>
 	public BitmapViewport(SheeterBitmap image, int x, int y, int width, int height) {
 		ArgumentNullException.ThrowIfNull(image);
-		ErrorHelpers.ThrowIfBadViewPort(image.Width, image.Height, x, y, width, height);
+		ErrorHelpers.ThrowIfBadViewport(image.Width, image.Height, x, y, width, height);
 
 		Width = width;
 		Height = height;
@@ -70,7 +71,7 @@ public readonly ref struct BitmapViewport {
 
 	/// <inheritdoc cref="BitmapViewport(SheeterBitmap, int, int, int, int)"/>
 	public BitmapViewport(BitmapViewport image, int x, int y, int width, int height) {
-		ErrorHelpers.ThrowIfBadViewPort(image.Width, image.Height, x, y, width, height);
+		ErrorHelpers.ThrowIfBadViewport(image.Width, image.Height, x, y, width, height);
 
 		Width = width;
 		Height = height;
@@ -103,7 +104,7 @@ public readonly ref struct BitmapViewport {
 	/// <exception cref="ArgumentOutOfRangeException">If the selected pixel is outside of the viewport.</exception>
 	public ref SheetColor this[int x, int y] {
 		get {
-			if ((uint) x > Width || (uint) y > Height) {
+			if ((uint) x >= Width || (uint) y >= Height) {
 				ErrorHelpers.ThrowOutOfRangeArgument(ErrorHelpers.PixelOutOfRange);
 			}
 			return ref UnsafeGetPixel(x, y);

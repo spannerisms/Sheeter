@@ -120,7 +120,7 @@ public readonly struct SheetColor : IEquatable<SheetColor> {
 		return (_value & Snes.SnesColor.TruncatedMask) == (other._value & Snes.SnesColor.TruncatedMask);
 	}
 
-#pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
+#pragma warning disable CS1591 // Missing XML comment for publicly visible type or member - No one documents these
 	public static bool operator ==(SheetColor a, SheetColor b) => a._value == b._value;
 	public static bool operator !=(SheetColor a, SheetColor b) => a._value != b._value;
 
@@ -152,6 +152,11 @@ public readonly struct SheetColor : IEquatable<SheetColor> {
 
 	/// <inheritdoc cref="object.ToString()"/>
 	public override string ToString() {
-		return $"ARGB: #{_value:X4}";
+		return $"ARGB: #{_value:X8}";
 	}
+
+	/// <summary>
+	/// Represents a completely transparent color.
+	/// </summary>
+	public static readonly SheetColor Transparent = default;
 }

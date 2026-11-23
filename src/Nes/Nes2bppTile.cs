@@ -8,7 +8,7 @@ namespace Sheeter.Nes;
 
 /// <summary>
 /// Represents a block of data containing a tile encoded at 2-bits-per-pixel
-/// and interleaved by row per bit plane.
+/// and interleaved per bit plane by rows.
 /// </summary>
 /// <inheritdoc cref="IndexedTile" path="//remarks"/>
 [InlineArray(Length)]
@@ -86,18 +86,18 @@ public struct Nes2bppTile : IConvertibleTile<Nes2bppTile> {
 	/// </summary>
 	/// <inheritdoc cref="ConvertToSnes2bpp(ref Snes2bppTile)" path="//param"/>
 	private readonly void ConvertToSnesScalar(scoped ref Snes2bppTile destination) {
-		ulong rows0123 = BinaryPrimitives.ReadUInt64LittleEndian(this);
-		ulong rows4567 = BinaryPrimitives.ReadUInt64LittleEndian(this[8..]);
+		ulong planes0 = BinaryPrimitives.ReadUInt64LittleEndian(this);
+		ulong planes1 = BinaryPrimitives.ReadUInt64LittleEndian(this[8..]);
 
-		BinaryPrimitives.WriteUInt64LittleEndian(destination, Merge((uint) rows0123, (uint) rows4567));
+		BinaryPrimitives.WriteUInt64LittleEndian(destination, Merge((uint) planes0, (uint) planes1));
 
-		rows0123 >>= 32;
-		rows4567 >>= 32;
-		BinaryPrimitives.WriteUInt64LittleEndian(destination[8..], Merge((uint) rows0123, (uint) rows4567));
+		planes0 >>= 32;
+		planes1 >>= 32;
+		BinaryPrimitives.WriteUInt64LittleEndian(destination[8..], Merge((uint) planes0, (uint) planes1));
 
-		static ulong Merge(uint rows0123, uint rows4567) {
-			ulong a0 = rows0123;
-			ulong a1 = rows4567;
+		static ulong Merge(uint planes0, uint planes1) {
+			ulong a0 = planes0;
+			ulong a1 = planes1;
 
 			a0 |= a0 << 16;
 			a1 |= a1 << 16;

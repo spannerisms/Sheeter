@@ -3,7 +3,7 @@
 namespace Sheeter;
 
 /// <summary>
-/// Represents a collection of color palettes.
+/// Represents a collection of same-sized color palettes.
 /// </summary>
 public sealed class PaletteSet : IPalette {
 	/// <summary>
@@ -13,23 +13,25 @@ public sealed class PaletteSet : IPalette {
 
 	private readonly List<SheetColor[]> _palettes = [];
 
-	private SheetColor[]? _currentPalette = null;
+	private SheetColor[] _currentPalette;
 
 	/// <summary>
-	/// Gets the number of colors in the 
+	/// Gets the number of colors in the current palette.
 	/// </summary>
 	public int CurrentSubPaletteSize { get; private set; }
 
 	/// <summary>
-	/// Gets the number of palettes currently in this palette set;
+	/// Gets the number of palettes currently in this palette set.
 	/// </summary>
 	public int Palettes => _palettes.Count;
 
 	/// <summary>
-	/// Gets or sets the minimum alpha level for a color in this palette set to be considered opaque.
+	/// Returns a color from the latest palette.
 	/// </summary>
-	public byte OpacityThreshold { get; set; } = 1;
-
+	/// <remarks>
+	/// This satisfies the interface; however, it is not intuitive to use
+	/// on the type itself; so it is only available through the interface.
+	/// </remarks>
 	SheetColor IPalette.this[int index] {
 		get => _currentPalette?[index] ?? default;
 		set => _currentPalette?[index] = value;
@@ -38,16 +40,17 @@ public sealed class PaletteSet : IPalette {
 	/// <summary>
 	/// Initializes a new instance of the <see cref="PaletteSet"/> class.
 	/// </summary>
-	/// <param name="paletteSize">The number of colors per palette (allowed range: [1, 256]).</param>
+	/// <param name="paletteSize">The number of colors per palette (allowed range: [2, 256]).</param>
 	/// <exception cref="ArgumentOutOfRangeException">
-	/// If <paramref name="paletteSize"/> is not a value from 1 to 255, inclusive.
+	/// If <paramref name="paletteSize"/> is not a value from 2 to 256, inclusive.
 	/// </exception>
 	public PaletteSet(int paletteSize) {
-		if (paletteSize is < 1 or > 256) {
-			ErrorHelpers.ThrowOutOfRangeArgument(nameof(paletteSize), "Palette size must be a positive number less than or equal to 256.");
+		if (paletteSize is < 2 or > 256) {
+			ErrorHelpers.ThrowOutOfRangeArgument(nameof(paletteSize), "Palette size must be a value greater than 1 and less than or equal to 256.");
 		}
 		
 		ColorsPerPalette = paletteSize;
+		_currentPalette = NewSubpalette();
 	}
 
 	/// <summary>
@@ -55,23 +58,37 @@ public sealed class PaletteSet : IPalette {
 	/// </summary>
 	public void Clear() {
 		_palettes.Clear();
+		NewSubpalette();
+	}
+
+	private SheetColor[] NewSubpalette() {
+		_currentPalette = new SheetColor[ColorsPerPalette];
+		CurrentSubPaletteSize = 0;
+		_palettes.Add(_currentPalette);
+		return _currentPalette;
+	}
+
+	private void AddColor(SheetColor color) {
+		_currentPalette[CurrentSubPaletteSize++] = color;
 	}
 
 	/// <summary>
 	/// Adds a color to this palette set, starting a new palette if necessary.
 	/// </summary>
+	/// <remarks>
+	/// This method will insert the first color of a palette at index 0,
+	/// which is effectively reserved for transparency.
+	/// </remarks>
 	public void Add(SheetColor color) {
-		if (_currentPalette is null || CurrentSubPaletteSize >= ColorsPerPalette) {
-			_currentPalette = new SheetColor[ColorsPerPalette];
-			_palettes.Add(_currentPalette);
-			CurrentSubPaletteSize = 0;
+		if (CurrentSubPaletteSize >= ColorsPerPalette) {
+			NewSubpalette();
 		}
 
-		_currentPalette[CurrentSubPaletteSize++] = color;
+		AddColor(color);
 	}
 
 	/// <summary>
-	/// Adds every color in a range to this palette set, starting new palettes when necessary.
+	/// Adds every color in a range to this palette set, starting new palettes whenever necessary.
 	/// </summary>
 	public void AddMany(scoped ReadOnlySpan<SheetColor> colors) {
 		foreach (SheetColor color in colors) {
@@ -80,7 +97,7 @@ public sealed class PaletteSet : IPalette {
 	}
 
 	/// <summary>
-	/// Adds a new <see cref="SheetColor"/> to this palette, so long as it is not already present and not transparent,
+	/// Adds a new <see cref="SheetColor"/> to this palette, so long as it is not already present,
 	/// and so long as the addition of this color will not overflow into creating a new subpalette.
 	/// </summary>
 	/// <param name="color">The color to add.</param>
@@ -94,44 +111,52 @@ public sealed class PaletteSet : IPalette {
 			return false;
 		}
 
-		if (_currentPalette is null) {
-			_currentPalette = new SheetColor[ColorsPerPalette];
-			_currentPalette[0] = default;
-			_palettes.Add(_currentPalette);
-			CurrentSubPaletteSize = 1;
-		}
-
-		_currentPalette[CurrentSubPaletteSize++] = color;
+		AddColor(color);
 
 		return true;
 	}
 
 	/// <summary>
-	/// Checks whether or not a given <see cref="SheetColor"/> is already present in the palette and not transparent.
+	/// Checks whether a given <see cref="SheetColor"/> is present anywhere in any palette.
 	/// </summary>
 	/// <param name="color">The color to check.</param>
-	/// <returns><see langword="true"/> if <paramref name="color"/> is found and not transparent; otherwise, <see langword="false"/>.</returns>
+	/// <returns><see langword="true"/> if <paramref name="color"/> is found; otherwise, <see langword="false"/>.</returns>
 	public bool HasColor(SheetColor color) {
-		return IndexOfSearch(color) is not 0;
+		return IndexOfModular(color) >= 0;
 	}
 
 	/// <summary>
-	/// <para>Checks whether or not a given <see cref="SheetColor"/> is already present in the palette and not transparent and returns its index.</para>
-	/// <para>If <paramref name="color"/> has an alpha level below this instance's <see cref="OpacityThreshold"/>,
-	/// it is considered transparent.</para>
+	/// Checks whether a given <see cref="SheetColor"/> is present at a non-transparent index in any palette.
 	/// </summary>
-	/// <param name="color">The color to search for.</param>
-	/// <returns>The first index of <paramref name="color"/> if it is found and not transparent; otherwise, 0.</returns>
-	public byte IndexOf(SheetColor color) {
-		if (color.IsOpaque(OpacityThreshold)) {
-			return IndexOfSearch(color);
-
-		} else {
-			return 0;
-		}
+	/// <param name="color">The color to check.</param>
+	/// <returns><see langword="true"/> if <paramref name="color"/> is found and not transparent; otherwise, <see langword="false"/>.</returns>
+	public bool HasColorOpaque(SheetColor color) {
+		return IndexOfModular(color) > 0;
 	}
 
-	private byte IndexOfSearch(SheetColor color) {
+	/// <summary>
+	/// Searches all palettes for <paramref name="color"/> and returns the first index where it appears.
+	/// If not found, this method will return 0.
+	/// </summary>
+	/// <inheritdoc path="//remarks|//param|//returns"/>
+	public byte IndexOf(SheetColor color) {
+		int ret = IndexOfModular(color);
+
+		if (ret is -1) {
+			return 0;
+		}
+
+		return (byte) ret;
+	}
+
+	//
+	// Searches for a color, returns -1 if not found
+	//
+	private int IndexOfModular(SheetColor color) {
+		//
+		// Search through palettes in order
+		// with the assumption that earlier palettes deserve priority
+		//
 		foreach (var pal in _palettes) {
 			int curMax;
 
@@ -148,7 +173,7 @@ public sealed class PaletteSet : IPalette {
 			}
 		}
 
-		return 0;
+		return -1;
 	}
 
 	/// <summary>
@@ -161,6 +186,10 @@ public sealed class PaletteSet : IPalette {
 	/// <summary>
 	/// Enumerator for every color in this palette set.
 	/// </summary>
+	/// <remarks>
+	/// This enumerates the entire final palette, even if it's not entirely filled;
+	/// this is a design choice, and the unused indices will return a transparent black.
+	/// </remarks>
 	public sealed class Enumerator : IEnumerator<SheetColor> {
 		private readonly PaletteSet _paletteSet;
 		private int _colorIndex;
@@ -180,8 +209,8 @@ public sealed class PaletteSet : IPalette {
 		/// <inheritdoc/>
 		public SheetColor Current {
 			get {
-				if (_current is null || (uint) _colorIndex >= _maxColor || (uint) _paletteIndex >= _maxPalette) {
-					ErrorHelpers.ThrowInvalidOperation();
+				if (_current is null || (uint) _paletteIndex >= _maxPalette || (uint) _colorIndex >= _maxColor) {
+					ErrorHelpers.ThrowInvalidEnumerator();
 				}
 
 				return _current[_colorIndex];
@@ -213,7 +242,7 @@ public sealed class PaletteSet : IPalette {
 
 		/// <inheritdoc path="//summary"/>
 		public void Reset() {
-			_colorIndex = _maxColor;
+			_colorIndex = _maxColor - 1;
 			_paletteIndex = -1;
 		}
 

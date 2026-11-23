@@ -3,6 +3,7 @@
 /// <summary>
 /// Provides a view over a rectangular region of an indexed image.
 /// </summary>
+/// <inheritdoc cref="IndexedTileViewport" path="//remarks"/>
 [DebuggerDisplay("Width: {Width}; Height: {Height}")]
 public readonly ref struct IndexedBitmapViewport {
 	internal readonly ref byte _reference;
@@ -41,7 +42,7 @@ public readonly ref struct IndexedBitmapViewport {
 	/// <inheritdoc cref="BitmapViewport(SheeterBitmap, int, int, int, int)"/>
 	public IndexedBitmapViewport(IndexedBitmap image, int x, int y, int width, int height) {
 		ArgumentNullException.ThrowIfNull(image);
-		ErrorHelpers.ThrowIfBadViewPort(image.Width, image.Height, x, y, width, height);
+		ErrorHelpers.ThrowIfBadViewport(image.Width, image.Height, x, y, width, height);
 
 		Width = width;
 		Height = height;
@@ -54,7 +55,7 @@ public readonly ref struct IndexedBitmapViewport {
 
 	/// <inheritdoc cref="BitmapViewport(BitmapViewport, int, int, int, int)"/>
 	public IndexedBitmapViewport(IndexedBitmapViewport image, int x, int y, int width, int height) {
-		ErrorHelpers.ThrowIfBadViewPort(image.Width, image.Height, x, y, width, height);
+		ErrorHelpers.ThrowIfBadViewport(image.Width, image.Height, x, y, width, height);
 
 		Width = width;
 		Height = height;
@@ -81,7 +82,7 @@ public readonly ref struct IndexedBitmapViewport {
 	/// <exception cref="ArgumentOutOfRangeException">If the selected pixel is outside of the viewport.</exception>
 	public ref byte this[int x, int y] {
 		get {
-			if ((uint) x > Width || (uint) y > Height) {
+			if ((uint) x >= Width || (uint) y >= Height) {
 				ErrorHelpers.ThrowOutOfRangeArgument(ErrorHelpers.PixelOutOfRange);
 			}
 

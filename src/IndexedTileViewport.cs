@@ -6,6 +6,10 @@ namespace Sheeter;
 /// Provides a view over the pixels in an 8x8 region of an indexed image.
 /// Unlike <see cref="IndexedTile"/>, the rows of this view are not necessarily contiguous.
 /// </summary>
+/// <remarks>
+/// This type does not take ownership of the pixels it captures.
+/// Ensure that instances do not outlive their container.
+/// </remarks>
 public readonly ref struct IndexedTileViewport {
 	internal const int TileDimension = IndexedTile.TileDimension;
 
@@ -15,7 +19,7 @@ public readonly ref struct IndexedTileViewport {
 	/// <inheritdoc cref="TileViewport(SheeterBitmap, int, int)"/>
 	public IndexedTileViewport(IndexedBitmap image, int x, int y) {
 		ArgumentNullException.ThrowIfNull(image);
-		ErrorHelpers.ThrowIfBadViewPort(image.Width, image.Height, x, y, TileDimension, TileDimension);
+		ErrorHelpers.ThrowIfBadViewport(image.Width, image.Height, x, y, TileDimension, TileDimension);
 
 		int stride = image.BytesPerRow;
 		_bytesPerRow = stride;
@@ -27,7 +31,7 @@ public readonly ref struct IndexedTileViewport {
 	/// </summary>
 	/// <exception cref="ArgumentOutOfRangeException">If the viewport escapes the bounds of the source.</exception>
 	public IndexedTileViewport(IndexedBitmapViewport image, int x, int y) {
-		ErrorHelpers.ThrowIfBadViewPort(image.Width, image.Height, x, y, TileDimension, TileDimension);
+		ErrorHelpers.ThrowIfBadViewport(image.Width, image.Height, x, y, TileDimension, TileDimension);
 
 		int stride = image._bytesPerRow;
 		_bytesPerRow = stride;
@@ -177,7 +181,7 @@ public readonly ref struct IndexedTileViewport {
 
 	/// <inheritdoc cref="IndexedTile.Matches(ref readonly IndexedTile)"/>
 	public MatchResult Matches(scoped IndexedTileViewport other) {
-		return Equals(other) ? MatchResult.Same : MatchResult.None;
+		return IndexedTile.MatchesScalar(in _reference, _bytesPerRow, in other._reference, other._bytesPerRow);
 	}
 
 	/// <inheritdoc cref="IndexedTile.CopyToFlipped(ref IndexedTile, TileFlip)"/>

@@ -32,10 +32,55 @@ public abstract class SinglePalette : IPalette {
 		return (byte) (ret == -1 ? 0 : ret);
 	}
 
-	/// <inheritdoc/>
-	public IEnumerator<SheetColor> GetEnumerator() => new SinglePaletteEnumerator(this, Length);
+	/// <inheritdoc cref="IEnumerable{SheetColor}.GetEnumerator"/>
+	public Enumerator GetEnumerator() => new(this, Length);
 
 	IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+	IEnumerator<SheetColor> IEnumerable<SheetColor>.GetEnumerator() => GetEnumerator();
+
+	/// <summary>
+	/// Enumerates over simple palettes.
+	/// </summary>
+	public sealed class Enumerator : IEnumerator<SheetColor> {
+		private readonly IPalette _palette;
+		private int _index = -1;
+		private readonly int _maxLength;
+
+		internal Enumerator(SinglePalette palette, int maxColors) {
+			_palette = palette;
+			_maxLength = maxColors;
+		}
+
+		/// <inheritdoc/>
+		public SheetColor Current {
+			get {
+				if ((uint) _index >= _maxLength) {
+					ErrorHelpers.ThrowInvalidEnumerator();
+				}
+
+				return _palette[_index];
+			}
+		}
+
+		object IEnumerator.Current => Current;
+
+		SheetColor IEnumerator<SheetColor>.Current => Current;
+
+		/// <inheritdoc path="//summary|//returns"/>
+		public bool MoveNext() {
+			int index = _index + 1;
+
+			if (index == _maxLength) {
+				return false;
+			}
+
+			_index = index;
+			return true;
+		}
+
+		void IEnumerator.Reset() => _index = -1;
+		void IDisposable.Dispose() { }
+	}
 }
 
 /// <summary>
@@ -118,46 +163,4 @@ public sealed class Palette256 : SinglePalette {
 		internal SheetColor _color;
 	}
 
-}
-
-/// <summary>
-/// Internal type for enumerating built-in fixed-sized palette types.
-/// </summary>
-file sealed class SinglePaletteEnumerator : IEnumerator<SheetColor> {
-	private readonly IPalette _palette;
-	private int _index = -1;
-	private readonly int _maxLength;
-
-	internal SinglePaletteEnumerator(IPalette palette, int maxColors) {
-		_palette = palette;
-		_maxLength = maxColors;
-	}
-
-	public SheetColor Current {
-		get {
-			if ((uint) _index >= _maxLength) {
-				ErrorHelpers.ThrowInvalidOperation();
-			}
-
-			return _palette[_index];
-		}
-	}
-
-	object IEnumerator.Current => Current;
-
-	SheetColor IEnumerator<SheetColor>.Current => throw new NotImplementedException();
-
-	public bool MoveNext() {
-		int index = _index + 1;
-
-		if (index == _maxLength) {
-			return false;
-		}
-
-		_index = index;
-		return true;
-	}
-
-	void IEnumerator.Reset() => _index = -1;
-	void IDisposable.Dispose() { }
 }
