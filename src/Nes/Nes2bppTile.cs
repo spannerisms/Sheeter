@@ -73,12 +73,17 @@ public struct Nes2bppTile : IConvertibleTile<Nes2bppTile> {
 	/// <param name="destination">The destination of the converted data.</param>
 	public readonly void ConvertToSnes2bpp(scoped ref Snes2bppTile destination) {
 		if (Vector128.IsHardwareAccelerated) {
-			Vector128<byte> v = Vector128.Create<byte>(this);
-			Vector128.Shuffle(v, NesToSnesShuffler).CopyTo(destination);
+			ConvertToSnesVector128(ref destination);
 
 		} else {
 			ConvertToSnesScalar(ref destination);
 		}
+	}
+
+	[MethodImpl(MethodImplOptions.AggressiveInlining)] // required to avoid maxstack too big
+	private readonly void ConvertToSnesVector128(scoped ref Snes2bppTile destination) {
+		Vector128<byte> v = Vector128.Create<byte>(this);
+		Vector128.Shuffle(v, NesToSnesShuffler).CopyTo(destination);
 	}
 
 	/// <summary>

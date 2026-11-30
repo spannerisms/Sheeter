@@ -42,7 +42,7 @@ public abstract class SinglePalette : IPalette {
 	/// Enumerates over simple palettes.
 	/// </summary>
 	public sealed class Enumerator : IEnumerator<SheetColor> {
-		private readonly IPalette _palette;
+		private readonly SinglePalette _palette;
 		private int _index = -1;
 		private readonly int _maxLength;
 

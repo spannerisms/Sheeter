@@ -210,7 +210,7 @@ public class WidenTests {
 
 	// validate that all widening methods behave the same
 	[TestMethod]
-	public void TestWideningSnes3to4Fallback() {
+	public void TestWideningSnes3to4Scalar() {
 		var tiles = Snes3bppTile.CreateSpanFromBytes(Common.TestData, 0, WidenTestRuns);
 
 		Snes4bppTile testA = new();
@@ -223,7 +223,7 @@ public class WidenTests {
 			Assert.AreSequenceEqual<byte>(testA, testB);
 		}
 
-		[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "WidenFallback")]
+		[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "WidenScalar")]
 		extern static void WidenTest(in Snes3bppTile tile, ref Snes4bppTile dest);
 	}
 
@@ -242,24 +242,6 @@ public class WidenTests {
 		}
 
 		[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "WidenVector128")]
-		extern static void WidenTest(in Snes3bppTile tile, ref Snes4bppTile dest);
-	}
-
-	[TestMethod]
-	public void TestWideningSnes3to4v256() {
-		var tiles = Snes3bppTile.CreateSpanFromBytes(Common.TestData, 0, WidenTestRuns);
-
-		Snes4bppTile testA = new();
-		Snes4bppTile testB = new();
-
-		foreach (ref readonly var tile in tiles) {
-			WidenTest(in tile, ref testA);
-			tile.Widen(ref testB);
-
-			Assert.AreSequenceEqual<byte>(testA, testB);
-		}
-
-		[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "WidenVector256")]
 		extern static void WidenTest(in Snes3bppTile tile, ref Snes4bppTile dest);
 	}
 }

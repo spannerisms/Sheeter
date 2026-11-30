@@ -21,7 +21,9 @@ public readonly record struct TilemapTile {
 	}
 
 	/// <inheritdoc cref="TilemapTile(ushort)"/>
-	public TilemapTile(short value) : this((ushort) value) { }
+	public TilemapTile(short value) {
+		_value = (ushort) value;
+	}
 
 	/// <summary>
 	/// Creates a new <see cref="TilemapTile"/> with the given properties.
@@ -62,7 +64,12 @@ public readonly record struct TilemapTile {
 	}
 
 	/// <summary>
-	/// Gets the name of this tile.
+	/// Gets the 16-bit value of this tile.
+	/// </summary>
+	public short Value => (short) _value;
+
+	/// <summary>
+	/// Gets the 10-bit tile name of this tile.
 	/// </summary>
 	public int Name {
 		get => _value & TileNameMask;
@@ -111,4 +118,16 @@ public readonly record struct TilemapTile {
 			_value |= (ushort) ((value & PaletteMask) << PaletteShift);
 		}
 	}
+
+#pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
+	public static explicit operator TilemapTile(int a) => new((short) a);
+	public static explicit operator TilemapTile(short a) => new(a);
+
+	public static implicit operator int(TilemapTile a) => a._value;
+	public static explicit operator short(TilemapTile a) => (short) a._value;
+
+	[CLSCompliant(false)] public static explicit operator TilemapTile(ushort a) => new(a);
+	[CLSCompliant(false)] public static implicit operator ushort(TilemapTile a) => a._value;
+
+#pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 }

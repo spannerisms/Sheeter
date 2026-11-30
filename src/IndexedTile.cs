@@ -65,6 +65,7 @@ public struct IndexedTile : ITileData<IndexedTile> {
 	/// <returns>
 	/// <see langword="true"/> if the tile only contains index 0 pixels; otherwise, <see langword="false"/>.
 	/// </returns>
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public readonly bool IsEmpty() {
 		if (Vector512.IsHardwareAccelerated) {
 			return Vector512.EqualsAll(Vector512.Create<byte>(this), Vector512<byte>.Zero);
@@ -404,6 +405,40 @@ public struct IndexedTile : ITileData<IndexedTile> {
 			foreach (ref readonly TFormat block in source) {
 				block.ToIndexedTile(ref destination[i++]);
 			}
+		}
+	}
+
+	/// <summary>
+	/// Tests whether this instance can safely convert to a given format
+	/// without losing 
+	/// </summary>
+	/// <typeparam name="TFormat">The tile format to check.</typeparam>
+	/// <returns><see langword="true"/> if all indices are less than <typeparamref name="TFormat"/>.ColorsPerPixel</returns>
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
+	public readonly bool ValidateFor<TFormat>() where TFormat : unmanaged, IConvertibleTile<TFormat> {
+		byte maxValue = (byte) (TFormat.ColorsPerPixel - 1);
+
+		if (Vector512.IsHardwareAccelerated) {
+			Vector512<byte> test = Vector512.Create<byte>(maxValue);
+
+			return Vector512.GreaterThanOrEqualAny(Vector512.Create<byte>(this), test);
+
+		} else if (Vector256.IsHardwareAccelerated) {
+			Vector256<byte> test = Vector256.Create<byte>(maxValue);
+
+			return Vector256.GreaterThanAny(Vector256.Create(this[..32]), test) ||
+				Vector256.GreaterThanAny(Vector256.Create(this[32..]), test);
+
+		} else if (Vector128.IsHardwareAccelerated) {
+			Vector128<byte> test = Vector128.Create<byte>(maxValue);
+
+			return Vector128.GreaterThanAny(Vector128.Create(this[..8]), test) ||
+				Vector128.GreaterThanAny(Vector128.Create(this[8..16]), test) ||
+				Vector128.GreaterThanAny(Vector128.Create(this[16..24]), test) ||
+				Vector128.GreaterThanAny(Vector128.Create(this[24..]), test);
+
+		} else {
+			return AsSpan().ContainsAnyExceptInRange<byte>(0, maxValue);
 		}
 	}
 

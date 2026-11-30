@@ -1,4 +1,6 @@
-﻿namespace Sheeter;
+﻿using System.Diagnostics.CodeAnalysis;
+
+namespace Sheeter;
 
 /// <summary>
 /// Represents a bitmap image with 8-bits-per-pixel indexed colors.
@@ -157,6 +159,27 @@ public unsafe sealed class IndexedBitmap : IDisposable {
 		return ret;
 	}
 
+	/// <inheritdoc cref="TiledIndexedBitmapViewport.ConvertAllTo{TFormat}()"/>
+	/// <inheritdoc cref="SheeterBitmap.CreateIndexedTiles(IPalette)" path="//remarks"/>
+	public TFormat[] ConvertAllTo<TFormat>() where TFormat : unmanaged, IConvertibleTile<TFormat> {
+		ObjectDisposedException.ThrowIf(_disposed, this);
+
+		TFormat[] ret = new TiledIndexedBitmapViewport(this).ConvertAllTo<TFormat>();
+		GC.KeepAlive(this);
+
+		return ret;
+	}
+
+	/// <inheritdoc cref="TiledIndexedBitmapViewport.ConvertAllTo{TFormat}(Span{TFormat})"/>
+	/// <inheritdoc cref="SheeterBitmap.CreateIndexedTiles(IPalette)" path="//remarks"/>
+	public void ConvertAllTo<TFormat>(Span<TFormat> destination) where TFormat : unmanaged, IConvertibleTile<TFormat> {
+		ObjectDisposedException.ThrowIf(_disposed, this);
+
+		new TiledIndexedBitmapViewport(this).ConvertAllTo(destination);
+
+		GC.KeepAlive(this);
+	}
+
 	/// <summary>
 	/// Draws a given tile to this image.
 	/// </summary>
@@ -210,6 +233,12 @@ public unsafe sealed class IndexedBitmap : IDisposable {
 	/// </summary>
 	~IndexedBitmap() {
 		Dispose(false);
+	}
+
+	[StackTraceHidden]
+	internal static void ThrowIfDisposedOrNull([NotNull] IndexedBitmap? image) {
+		ArgumentNullException.ThrowIfNull(image);
+		ObjectDisposedException.ThrowIf(image._disposed, image);
 	}
 
 	/// <inheritdoc/>

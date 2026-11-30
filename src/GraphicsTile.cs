@@ -194,6 +194,11 @@ public sealed class GraphicsTile : IEquatable<GraphicsTile> {
 		return _indexedTile.Matches(other);
 	}
 
+	/// <inheritdoc cref="IndexedTile.ValidateFor()"/>
+	public bool ValidateFor<TFormat>() where TFormat : unmanaged, IConvertibleTile<TFormat> {
+		return _indexedTile.ValidateFor<TFormat>();
+	}
+
 	/// <inheritdoc cref="IndexedTile.Equals(ref readonly IndexedTile)"/>
 	[OverloadResolutionPriority(1)]
 	public bool Equals(GraphicsTile? other) {

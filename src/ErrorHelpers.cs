@@ -13,6 +13,7 @@ internal static class ErrorHelpers {
 
 	internal const string InvalidTileFlip = "Invalid flip type.";
 	internal const string OoBViewport = "Viewport escapes bounds of source.";
+	internal const string BadViewportCopy = "The destination viewport cannot contain the source.";
 
 	[DoesNotReturn]
 	internal static void ThrowBadArgument(string message) {
@@ -61,6 +62,18 @@ internal static class ErrorHelpers {
 			(uint) x > sourceWidth || (x + width) > sourceWidth ||
 			(uint) y > sourceHeight || (y + height) > sourceHeight) {
 			ThrowOutOfRangeArgument(OoBViewport);
+		}
+	}
+
+	internal static void ThrowIfViewportMismatch(int sourceWidth, int sourceHeight, int destinationWidth, int destinationHeight, int x, int y) {
+		if ((long) (destinationWidth - x) < sourceWidth || (long) (destinationHeight + y) < sourceHeight) {
+			ThrowBadArgument(BadViewportCopy);
+		}
+	}
+
+	internal static void ThrowIfViewportMismatch(int sourceWidth, int sourceHeight, int destinationWidth, int destinationHeight) {
+		if (destinationWidth < sourceWidth || destinationHeight < sourceHeight) {
+			ThrowBadArgument(BadViewportCopy);
 		}
 	}
 }
