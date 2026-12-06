@@ -7,10 +7,13 @@
 /// This type always uses a little endian layout, irrespective of platform.
 /// </remarks>
 public readonly record struct TilemapTile {
-	private const ushort TileNameMask = 0x3FFF;
+	private const ushort TileNameMask = 0x03FF;
 	private const ushort PriorityMask = 0x2000;
 	private const int PaletteShift = 10;
 	private const byte PaletteMask = 0x7;
+
+	private const ushort RemoveFlipMask = unchecked((ushort) ~(int) TileFlip.VHFlip);
+	private const ushort RemovePaletteMask = unchecked((ushort) ~(PaletteMask << PaletteShift));
 
 	private readonly ushort _value;
 
@@ -74,7 +77,7 @@ public readonly record struct TilemapTile {
 	/// Gets the 10-bit tile name of this tile.
 	/// </summary>
 	public int Name {
-		get => MemoryHelpers.FixBigEndian(_value & TileNameMask);
+		get => MemoryHelpers.FixBigEndian(_value) & TileNameMask;
 
 		init {
 			if (BitConverter.IsLittleEndian) {
@@ -96,17 +99,19 @@ public readonly record struct TilemapTile {
 	/// Gets the flip of this tile.
 	/// </summary>
 	public TileFlip Flip {
-		get => (TileFlip) MemoryHelpers.FixBigEndian(_value & (ushort) TileFlip.VHFlip);
+		get => (TileFlip) (MemoryHelpers.FixBigEndian(_value) & (ushort) TileFlip.VHFlip);
 
 		init {
+			value &= TileFlip.VHFlip;
+
 			if (BitConverter.IsLittleEndian) {
-				_value &= (ushort) TileFlip.VHFlip;
+				_value &= RemoveFlipMask;
 				_value |= (ushort) value;
 
 			} else {
 				ushort tmp = MemoryHelpers.FixBigEndian(_value);
 
-				tmp &= (ushort) TileFlip.VHFlip;
+				tmp &= RemoveFlipMask;
 				tmp |= (ushort) value;
 
 				_value = MemoryHelpers.FixBigEndian(tmp);
@@ -124,7 +129,7 @@ public readonly record struct TilemapTile {
 			if (value) {
 				_value |= MemoryHelpers.FixBigEndian(PriorityMask);
 			} else {
-				_value &= MemoryHelpers.FixBigEndian(PriorityMask);
+				_value &= MemoryHelpers.FixBigEndian(unchecked((ushort) ~PriorityMask));
 			}
 		}
 	}
@@ -137,13 +142,13 @@ public readonly record struct TilemapTile {
 
 		init {
 			if (BitConverter.IsLittleEndian) {
-				_value &= PaletteMask << PaletteShift;
+				_value &= RemovePaletteMask;
 				_value |= (ushort) ((value & PaletteMask) << PaletteShift);
 
 			} else {
 				ushort tmp = MemoryHelpers.FixBigEndian(_value);
 
-				tmp &= PaletteMask << PaletteShift;
+				tmp &= RemovePaletteMask;
 				tmp |= (ushort) ((value & PaletteMask) << PaletteShift);
 
 				_value = MemoryHelpers.FixBigEndian(tmp);

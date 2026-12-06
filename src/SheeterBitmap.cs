@@ -161,8 +161,11 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 		SKImageInfo info = new(width, height, SKColorType.Bgra8888, SKAlphaType.Unpremul);
 
 		_pointer = NativeMemory.AllocRectangle<SheetColor>(width, height);
-	
-		codec.GetPixels(info, (nint) _pointer);
+		SKCodecResult res = codec.GetPixels(info, (nint) _pointer);
+
+		if (res is not SKCodecResult.Success) {
+			ErrorHelpers.ThrowBadImage();
+		}
 
 		return (width, height);
 	}

@@ -13,16 +13,16 @@ public class WidenTests {
 	public void TestWideningSnes2to3() {
 		var tiles = Snes2bppTile.CreateSpanFromBytes(Common.TestData, 0, WidenTestRuns);
 
-		Snes3bppTile testA = new();
-		Snes3bppTile testB = new();
+		Snes3bppTile testWidened = new();
+		Snes3bppTile testConverted = new();
 		IndexedTile temp = new();
 
 		foreach (ref readonly var tile in tiles) {
-			tile.Widen(ref testA);
+			tile.Widen(ref testWidened);
 			tile.ToIndexedTile(ref temp);
-			temp.ConvertTo(ref testB);
+			temp.ConvertTo(ref testConverted);
 
-			Assert.AreSequenceEqual<byte>(testA, testB);
+			Assert.AreSequenceEqual<byte>(testConverted, testWidened);
 		}
 	}
 
@@ -30,16 +30,16 @@ public class WidenTests {
 	public void TestWideningSnes2to4() {
 		var tiles = Snes2bppTile.CreateSpanFromBytes(Common.TestData, 0, WidenTestRuns);
 
-		Snes4bppTile testA = new();
-		Snes4bppTile testB = new();
+		Snes4bppTile testWidened = new();
+		Snes4bppTile testConverted = new();
 		IndexedTile temp = new();
 
 		foreach (ref readonly var tile in tiles) {
-			tile.Widen(ref testA);
+			tile.Widen(ref testWidened);
 			tile.ToIndexedTile(ref temp);
-			temp.ConvertTo(ref testB);
+			temp.ConvertTo(ref testConverted);
 
-			Assert.AreSequenceEqual<byte>(testA, testB);
+			Assert.AreSequenceEqual<byte>(testConverted, testWidened);
 		}
 	}
 
@@ -47,16 +47,16 @@ public class WidenTests {
 	public void TestWideningSnes2to8() {
 		var tiles = Snes2bppTile.CreateSpanFromBytes(Common.TestData, 0, WidenTestRuns);
 
-		Snes8bppTile testA = new();
-		Snes8bppTile testB = new();
+		Snes8bppTile testWidened = new();
+		Snes8bppTile testConverted = new();
 		IndexedTile temp = new();
 
 		foreach (ref readonly var tile in tiles) {
-			tile.Widen(ref testA);
+			tile.Widen(ref testWidened);
 			tile.ToIndexedTile(ref temp);
-			temp.ConvertTo(ref testB);
+			temp.ConvertTo(ref testConverted);
 
-			Assert.AreSequenceEqual<byte>(testA, testB);
+			Assert.AreSequenceEqual<byte>(testConverted, testWidened);
 		}
 	}
 
@@ -64,16 +64,16 @@ public class WidenTests {
 	public void TestWideningSnes3to4() {
 		var tiles = Snes3bppTile.CreateSpanFromBytes(Common.TestData, 0, WidenTestRuns);
 
-		Snes4bppTile testA = new();
-		Snes4bppTile testB = new();
+		Snes4bppTile testWidened = new();
+		Snes4bppTile testConverted = new();
 		IndexedTile temp = new();
 
 		foreach (ref readonly var tile in tiles) {
-			tile.Widen(ref testA);
+			tile.Widen(ref testWidened);
 			tile.ToIndexedTile(ref temp);
-			temp.ConvertTo(ref testB);
+			temp.ConvertTo(ref testConverted);
 
-			Assert.AreSequenceEqual<byte>(testA, testB);
+			Assert.AreSequenceEqual<byte>(testConverted, testWidened);
 		}
 	}
 
@@ -81,12 +81,12 @@ public class WidenTests {
 	public void TestWideningSnes3to4High() {
 		var tiles = Snes3bppTile.CreateSpanFromBytes(Common.TestData, 0, WidenTestRuns);
 
-		Snes4bppTile testA = new();
-		Snes4bppTile testB = new();
+		Snes4bppTile testWidened = new();
+		Snes4bppTile testConverted = new();
 		IndexedTile temp = new();
 
 		foreach (ref readonly var tile in tiles) {
-			tile.WidenHigh(ref testA);
+			tile.WidenHigh(ref testWidened);
 			tile.ToIndexedTile(ref temp);
 
 			if (Vector512.IsHardwareAccelerated) {
@@ -116,10 +116,9 @@ public class WidenTests {
 				}
 			}
 
+			temp.ConvertTo(ref testConverted);
 
-			temp.ConvertTo(ref testB);
-
-			Assert.AreSequenceEqual<byte>(testA, testB);
+			Assert.AreSequenceEqual<byte>(testConverted, testWidened);
 		}
 	}
 
@@ -127,16 +126,16 @@ public class WidenTests {
 	public void TestWideningSnes3to8() {
 		var tiles = Snes3bppTile.CreateSpanFromBytes(Common.TestData, 0, WidenTestRuns);
 
-		Snes8bppTile testA = new();
-		Snes8bppTile testB = new();
+		Snes8bppTile testWidened = new();
+		Snes8bppTile testConverted = new();
 		IndexedTile temp = new();
 
 		foreach (ref readonly var tile in tiles) {
-			tile.Widen(ref testA);
+			tile.Widen(ref testWidened);
 			tile.ToIndexedTile(ref temp);
-			temp.ConvertTo(ref testB);
+			temp.ConvertTo(ref testConverted);
 
-			Assert.AreSequenceEqual<byte>(testA, testB);
+			Assert.AreSequenceEqual<byte>(testConverted, testWidened);
 		}
 	}
 
@@ -144,16 +143,16 @@ public class WidenTests {
 	public void TestWideningSnes4to8() {
 		var tiles = Snes4bppTile.CreateSpanFromBytes(Common.TestData, 0, WidenTestRuns);
 
-		Snes8bppTile testA = new();
-		Snes8bppTile testB = new();
+		Snes8bppTile testWidened = new();
+		Snes8bppTile testConverted = new();
 		IndexedTile temp = new();
 
 		foreach (ref readonly var tile in tiles) {
-			tile.Widen(ref testA);
+			tile.Widen(ref testWidened);
 			tile.ToIndexedTile(ref temp);
-			temp.ConvertTo(ref testB);
+			temp.ConvertTo(ref testConverted);
 
-			Assert.AreSequenceEqual<byte>(testA, testB);
+			Assert.AreSequenceEqual<byte>(testConverted, testWidened);
 		}
 	}
 
@@ -161,16 +160,16 @@ public class WidenTests {
 	public void TestWideningPacked1to2() {
 		var tiles = Packed1bppTile.CreateSpanFromBytes(Common.TestData, 0, WidenTestRuns);
 
-		Packed2bppTile testA = new();
-		Packed2bppTile testB = new();
+		Packed2bppTile testWidened = new();
+		Packed2bppTile testConverted = new();
 		IndexedTile temp = new();
 
 		foreach (ref readonly var tile in tiles) {
-			tile.Widen(ref testA);
+			tile.Widen(ref testWidened);
 			tile.ToIndexedTile(ref temp);
-			temp.ConvertTo(ref testB);
+			temp.ConvertTo(ref testConverted);
 
-			Assert.AreSequenceEqual<byte>(testA, testB);
+			Assert.AreSequenceEqual<byte>(testConverted, testWidened);
 		}
 	}
 
@@ -178,16 +177,16 @@ public class WidenTests {
 	public void TestWideningPacked1to4() {
 		var tiles = Packed1bppTile.CreateSpanFromBytes(Common.TestData, 0, WidenTestRuns);
 
-		Packed4bppTile testA = new();
-		Packed4bppTile testB = new();
+		Packed4bppTile testWidened = new();
+		Packed4bppTile testConverted = new();
 		IndexedTile temp = new();
 
 		foreach (ref readonly var tile in tiles) {
-			tile.Widen(ref testA);
+			tile.Widen(ref testWidened);
 			tile.ToIndexedTile(ref temp);
-			temp.ConvertTo(ref testB);
+			temp.ConvertTo(ref testConverted);
 
-			Assert.AreSequenceEqual<byte>(testA, testB);
+			Assert.AreSequenceEqual<byte>(testConverted, testWidened);
 		}
 	}
 
@@ -195,53 +194,40 @@ public class WidenTests {
 	public void TestWideningPacked2to4() {
 		var tiles = Packed2bppTile.CreateSpanFromBytes(Common.TestData, 0, WidenTestRuns);
 
-		Packed4bppTile testA = new();
-		Packed4bppTile testB = new();
+		Packed4bppTile testWidened = new();
+		Packed4bppTile testConverted = new();
 		IndexedTile temp = new();
 
 		foreach (ref readonly var tile in tiles) {
-			tile.Widen(ref testA);
+			tile.Widen(ref testWidened);
 			tile.ToIndexedTile(ref temp);
-			temp.ConvertTo(ref testB);
+			temp.ConvertTo(ref testConverted);
 
-			Assert.AreSequenceEqual<byte>(testA, testB);
+			Assert.AreSequenceEqual<byte>(testConverted, testWidened);
 		}
 	}
 
 	// validate that all widening methods behave the same
 	[TestMethod]
-	public void TestWideningSnes3to4Scalar() {
+	public void TestWideningSnes3to4Variants() {
+		Common.RequiresVector128();
+
 		var tiles = Snes3bppTile.CreateSpanFromBytes(Common.TestData, 0, WidenTestRuns);
 
-		Snes4bppTile testA = new();
-		Snes4bppTile testB = new();
+		Snes4bppTile testVector = new();
+		Snes4bppTile testScalar = new();
 
 		foreach (ref readonly var tile in tiles) {
-			WidenTest(in tile, ref testA);
-			tile.Widen(ref testB);
+			VectorTest(in tile, ref testVector);
+			ScalarTest(in tile, ref testScalar);
 
-			Assert.AreSequenceEqual<byte>(testA, testB);
+			Assert.AreSequenceEqual<byte>(testVector, testScalar);
 		}
 
 		[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "WidenScalar")]
-		extern static void WidenTest(in Snes3bppTile tile, ref Snes4bppTile dest);
-	}
-
-	[TestMethod]
-	public void TestWideningSnes3to4v128() {
-		var tiles = Snes3bppTile.CreateSpanFromBytes(Common.TestData, 0, WidenTestRuns);
-
-		Snes4bppTile testA = new();
-		Snes4bppTile testB = new();
-
-		foreach (ref readonly var tile in tiles) {
-			WidenTest(in tile, ref testA);
-			tile.Widen(ref testB);
-
-			Assert.AreSequenceEqual<byte>(testA, testB);
-		}
+		extern static void ScalarTest(in Snes3bppTile tile, ref Snes4bppTile dest);
 
 		[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "WidenVector128")]
-		extern static void WidenTest(in Snes3bppTile tile, ref Snes4bppTile dest);
+		extern static void VectorTest(in Snes3bppTile tile, ref Snes4bppTile dest);
 	}
 }

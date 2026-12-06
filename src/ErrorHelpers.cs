@@ -40,6 +40,11 @@ internal static class ErrorHelpers {
 		throw new ArgumentException("Destination is too short.");
 	}
 
+	[DoesNotReturn]
+	internal static void ThrowBadImage() {
+		throw new InvalidDataException("Unable to decode image to valid bitmap.");
+	}
+
 	internal static void ThrowIfDestinationTooShort(int sourceCount, int destinationCount) {
 		if (sourceCount > destinationCount) {
 			ThrowBecauseDestinationIsShort();

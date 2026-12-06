@@ -7,14 +7,14 @@ public class ViewportTests {
 
 		using IndexedBitmap img = Common.GetTestIndexedImage(8, 8);
 
-		IndexedTileViewport testA = img.GetTile(0, 0);
-		IndexedTile testB = new();
+		IndexedTile testA = new();
+		IndexedTileViewport testB = img.GetTile(0, 0);
 
 		foreach (ref readonly var tile in tiles) {
-			tile.ToIndexedTile(ref testB);
-			tile.ToIndexedTile(testA);
+			tile.ToIndexedTile(ref testA);
+			tile.ToIndexedTile(testB);
 
-			Assert.IsTrue(testB.Equals(testA));
+			Assert.IsTrue(testA.Equals(testB));
 		}
 	}
 
