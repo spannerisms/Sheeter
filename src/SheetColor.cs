@@ -16,7 +16,6 @@ public readonly struct SheetColor : IEquatable<SheetColor> {
 	/// <summary>
 	/// Creates a new <see cref="SheetColor"/> with the given ARGB value.
 	/// </summary>
-	[CLSCompliant(false)]
 	public SheetColor(uint argb) {
 		_value = argb;
 	}
@@ -57,7 +56,6 @@ public readonly struct SheetColor : IEquatable<SheetColor> {
 	}
 
 	/// <inheritdoc cref="FromRgb(int)"/>
-	[CLSCompliant(false)]
 	public static SheetColor FromRgb(uint rgb) {
 		return new(rgb | MaxAlpha);
 	}
@@ -127,8 +125,8 @@ public readonly struct SheetColor : IEquatable<SheetColor> {
 	public static explicit operator SheetColor(int a) => Unsafe.BitCast<int, SheetColor>(a);
 	public static explicit operator int(SheetColor a) => (int) a._value;
 
-	[CLSCompliant(false)] public static explicit operator SheetColor(uint a) => Unsafe.BitCast<uint, SheetColor>(a);
-	[CLSCompliant(false)] public static implicit operator uint(SheetColor a) => a._value;
+	public static explicit operator SheetColor(uint a) => Unsafe.BitCast<uint, SheetColor>(a);
+	public static implicit operator uint(SheetColor a) => a._value;
 
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 

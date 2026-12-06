@@ -41,6 +41,9 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 	/// <summary>
 	/// Gets the number of bytes in a single row.
 	/// </summary>
+	/// <remarks>
+	/// This value is always 4&#x00D7;<see cref="PixelsPerRow"/>.
+	/// </remarks>
 	public int BytesPerRow { get; private init; }
 
 	/// <summary>
@@ -197,7 +200,7 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 	/// <exception cref="ObjectDisposedException"/>
 	private ref SheetColor UnsafeGetPixel(int x, int y) {
 		ObjectDisposedException.ThrowIf(_disposed, this);
-		return ref _pointer[(y * BytesPerRow) + x];
+		return ref _pointer[(y * PixelsPerRow) + x];
 	}
 
 	/// <summary>

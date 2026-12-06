@@ -32,7 +32,7 @@ internal static class ErrorHelpers {
 
 	[DoesNotReturn]
 	internal static void ThrowInvalidEnumerator() {
-		throw new InvalidOperationException("Invalid enumator state.");
+		throw new InvalidOperationException("Invalid enumerator state.");
 	}
 
 	[DoesNotReturn]

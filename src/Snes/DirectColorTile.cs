@@ -81,7 +81,14 @@ public sealed class DirectColorTile {
 	/// </summary>
 	/// <param name="destination">A managed pointer to the destination data.</param>
 	public void CopyTo(scoped ref Snes8bppTile destination) {
-		Unsafe.WriteUnaligned(ref destination._tileData, _tile);
+		ConversionHelpers.IndexedToPlanar(
+			in _tile._pixels,
+			ref destination._tileData,
+			IndexedTile.TileDimension,
+			Snes8bppTile.BitsPerPixel,
+			ConversionType.SnesInterleaved
+		);
+
 		GC.KeepAlive(this);
 	}
 

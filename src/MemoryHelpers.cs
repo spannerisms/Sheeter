@@ -4,6 +4,16 @@ namespace Sheeter;
 
 [DebuggerStepThrough]
 internal static class MemoryHelpers {
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
+	internal static ushort FixBigEndian(ushort value) {
+		return BitConverter.IsLittleEndian ? value : BinaryPrimitives.ReverseEndianness(value);
+	}
+
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
+	internal static int FixBigEndian(int value) {
+		return BitConverter.IsLittleEndian ? value : BinaryPrimitives.ReverseEndianness(value);
+	}
+
 	[StackTraceHidden]
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	internal static Span<T> UnsafeCreateSpanFromBytes<T>(ReadOnlySpan<byte> source, int count) where T : unmanaged {
