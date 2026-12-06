@@ -1,4 +1,6 @@
-﻿namespace Sheeter;
+﻿using System.Drawing;
+
+namespace Sheeter;
 
 /// <summary>
 /// Provides a view over a rectangular portion of a bitmap.
@@ -31,7 +33,7 @@ public readonly ref struct BitmapViewport {
 	/// </summary>
 	/// <param name="image">The image to capture.</param>
 	public BitmapViewport(SheeterBitmap image) {
-		ArgumentNullException.ThrowIfNull(image);
+		SheeterBitmap.ThrowIfDisposedOrNull(image);
 
 		Width = image.Width;
 		Height = image.Height;
@@ -57,7 +59,7 @@ public readonly ref struct BitmapViewport {
 	/// <param name="height">The height of the viewport in pixels.</param>
 	/// <exception cref="ArgumentOutOfRangeException">If the viewport escapes the bounds of the source.</exception>
 	public BitmapViewport(SheeterBitmap image, int x, int y, int width, int height) {
-		ArgumentNullException.ThrowIfNull(image);
+		SheeterBitmap.ThrowIfDisposedOrNull(image);
 		ErrorHelpers.ThrowIfBadViewport(image.Width, image.Height, x, y, width, height);
 
 		Width = width;
@@ -82,6 +84,16 @@ public readonly ref struct BitmapViewport {
 		_reference = ref MemoryHelpers.GetPixelRef(ref image._reference, x, y, stride);
 	}
 
+	/// <inheritdoc cref="BitmapViewport(SheeterBitmap)" path="//summary|//exception"/>
+	/// <param name="image">The source image.</param>
+	/// <param name="bounds">The region to capture.</param>
+	public BitmapViewport(SheeterBitmap image, Rectangle bounds)
+		: this(image, bounds.Left, bounds.Top, bounds.Width, bounds.Height) { }
+
+	/// <inheritdoc cref="BitmapViewport(SheeterBitmap, Rectangle)"/>
+	public BitmapViewport(BitmapViewport image, Rectangle bounds)
+		: this(image, bounds.Left, bounds.Top, bounds.Width, bounds.Height) { }
+
 	/// <inheritdoc cref="SheeterBitmap.IndexImage(IPalette)"/>
 	public IndexedBitmap IndexImage(IPalette paletteSet) {
 		ArgumentNullException.ThrowIfNull(paletteSet);
@@ -96,6 +108,25 @@ public readonly ref struct BitmapViewport {
 		}
 
 		return ret;
+	}
+
+	/// <inheritdoc cref="SheeterBitmap.IndexAndCopyTo(IndexedBitmapViewport, IPalette)"/>
+	public readonly void IndexAndCopyTo(IndexedBitmapViewport destination, IPalette paletteSet) {
+		ArgumentNullException.ThrowIfNull(paletteSet);
+
+		ErrorHelpers.ThrowIfViewportMismatch(Width, Height, destination.Width, destination.Height);
+
+		for (int y = 0; y < Height; y++) {
+			ref SheetColor currentRead =  ref MemoryHelpers.GetPixelRef(ref _reference, 0, y, _pixelsPerRow);
+			ref byte destinationWrite = ref MemoryHelpers.GetPixelRef(ref destination._reference, 0, y, destination._bytesPerRow);
+
+			for (int x = 0; x < Width; x++) {
+				destinationWrite = paletteSet.IndexOf(currentRead);
+
+				destinationWrite = ref Unsafe.Add(ref destinationWrite, 1);
+				currentRead = ref Unsafe.Add(ref currentRead, 1);
+			}
+		}
 	}
 
 	/// <summary>

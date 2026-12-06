@@ -18,7 +18,7 @@ public interface IPalette : IEnumerable<SheetColor> {
 	public byte IndexOf(SheetColor color);
 
 	/// <summary>
-	/// Retrieves the color at the given index.
+	/// Gets or sets the color at the given index.
 	/// </summary>
 	/// <param name="index">The index to select.</param>
 	/// <returns>A color.</returns>

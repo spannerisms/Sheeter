@@ -8,7 +8,15 @@ internal static class GraphicsTileComparer {
 
 	private class GraphicsTilesEqualComparer : IEqualityComparer<GraphicsTile> {
 		public bool Equals(GraphicsTile? x, GraphicsTile? y) {
-			return x?.Equals(y) ?? false;
+			if (x is null) {
+				return y is null;
+
+			} else if (y is null) {
+				return false;
+
+			} else {
+				return x.Equals(in y._indexedTile);
+			}
 		}
 
 		public int GetHashCode([DisallowNull] GraphicsTile tile) {
@@ -18,11 +26,14 @@ internal static class GraphicsTileComparer {
 
 	private class GraphicsTilesMatchComparer : IEqualityComparer<GraphicsTile> {
 		public bool Equals(GraphicsTile? x, GraphicsTile? y) {
-			if (x is not null && y is not null) {
-				return x.Matches(in y._indexedTile) is not MatchResult.None;
+			if (x is null) {
+				return y is null;
+
+			} else if (y is null) {
+				return false;
 
 			} else {
-				return false;
+				return x.Matches(in y._indexedTile) is not MatchResult.None;
 			}
 		}
 

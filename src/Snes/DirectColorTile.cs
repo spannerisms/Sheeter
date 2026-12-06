@@ -9,7 +9,7 @@ public sealed class DirectColorTile {
 	/// <summary>
 	/// Contains the high bits of the color data.
 	/// </summary>
-	private readonly DirectColorTileData _tile;
+	private readonly IndexedTile _tile;
 
 	/// <summary>
 	/// Gets the palette bitfield component of the high byte required to achieve full color with this tile.
@@ -81,13 +81,15 @@ public sealed class DirectColorTile {
 	/// </summary>
 	/// <param name="destination">A managed pointer to the destination data.</param>
 	public void CopyTo(scoped ref Snes8bppTile destination) {
-		Unsafe.WriteUnaligned(ref destination._tileData, _tile);
+		_tile.ConvertTo(ref destination);
+
 		GC.KeepAlive(this);
 	}
 
 	/// <inheritdoc cref="CopyTo(ref Snes8bppTile)"/>
 	public void CopyTo(scoped ref SnesMode7Tile destination) {
-		Unsafe.WriteUnaligned(ref destination._tileData, _tile);
+		_tile.ConvertTo(ref destination);
+
 		GC.KeepAlive(this);
 	}
 
@@ -97,10 +99,5 @@ public sealed class DirectColorTile {
 	/// </remarks>
 	public ReadOnlySpan<byte> AsSpan() {
 		return _tile;
-	}
-
-	[InlineArray(Length)]
-	private struct DirectColorTileData {
-		public byte _pixels;
 	}
 }

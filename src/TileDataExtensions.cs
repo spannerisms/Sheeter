@@ -5,7 +5,7 @@
 /// </summary>
 public static class TileDataExtensions {
 
-	extension<TFormat>(TFormat _) where TFormat : unmanaged, ITileData<TFormat> {
+	extension<TFormat>(TFormat) where TFormat : unmanaged, ITileData<TFormat> {
 		/// <summary>
 		/// Reinterprets a span of bytes as a span of tiles.
 		/// </summary>
@@ -85,6 +85,39 @@ public static class TileDataExtensions {
 		}
 	}
 
+	/// <summary>
+	/// Converts all tiles in a collection to indexed tiles,
+	/// drawing them to the specified image.
+	/// </summary>
+	/// <param name="tiles">The collection of tiles to draw.</param>
+	/// <param name="image">The image to draw to.</param>
+	internal static void DrawSpanOfTilesToViewport<TFormat>(ReadOnlySpan<TFormat> tiles, TiledIndexedBitmapViewport image)
+			where TFormat : unmanaged, IConvertibleTile<TFormat> {
+		foreach (IndexedTileViewport tile in image) {
+			tiles[0].ToIndexedTile(tile);
+			tiles = tiles[1..];
+		}
+	}
+
+	/// <summary>
+	/// Draws all tiles in a collection to the specified image.
+	/// </summary>
+	/// <param name="tiles">The collection of tiles to draw.</param>
+	/// <param name="image">The image to draw to.</param>
+	internal static void DrawSpanOfIndexedTilesToViewport(ReadOnlySpan<IndexedTile> tiles, TiledIndexedBitmapViewport image) {
+		foreach (IndexedTileViewport tile in image) {
+			tiles[0].CopyTo(tile);
+			tiles = tiles[1..];
+		}
+	}
+
+	internal static void DrawSpanOfGraphicsTilesToViewport(ReadOnlySpan<GraphicsTile> tiles, TiledIndexedBitmapViewport image) {
+		foreach (IndexedTileViewport tile in image) {
+			tiles[0].CopyTo(tile);
+			tiles = tiles[1..];
+		}
+	}
+
 	extension<TFormat>(ReadOnlySpan<TFormat> tiles) where TFormat : unmanaged, ITileData<TFormat> {
 		/// <summary>
 		/// Creates a read-only span of bytes over a collection of tiles.
@@ -109,7 +142,6 @@ public static class TileDataExtensions {
 	extension<TFormat>(TFormat[] tiles) where TFormat : unmanaged, ITileData<TFormat> {
 		/// <inheritdoc cref="AsBytes{TFormat}(Span{TFormat})"/>
 		public Span<byte> AsBytes() {
-			ArgumentNullException.ThrowIfNull(tiles);
 			return tiles.AsSpan().AsBytes();
 		}
 	}
@@ -124,6 +156,21 @@ public static class TileDataExtensions {
 		public void ConvertAllToIndexed(scoped Span<IndexedTile> destination) {
 			IndexedTile.ConvertAllToIndexed(tiles, destination);
 		}
+
+		/// <inheritdoc cref="DrawSpanOfTilesToViewport{TFormat}(ReadOnlySpan{TFormat}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmap image) {
+			DrawAllToImage(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfTilesToViewport{TFormat}(ReadOnlySpan{TFormat}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmapViewport image) {
+			DrawSpanOfTilesToViewport(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfTilesToViewport{TFormat}(ReadOnlySpan{TFormat}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(TiledIndexedBitmapViewport image) {
+			DrawSpanOfTilesToViewport(tiles, image);
+		}
 	}
 
 	extension<TFormat>(scoped Span<TFormat> tiles) where TFormat : unmanaged, IConvertibleTile<TFormat> {
@@ -135,6 +182,21 @@ public static class TileDataExtensions {
 		/// <inheritdoc cref="IndexedTile.ConvertAllToIndexed{TFormat}(ReadOnlySpan{TFormat}, Span{IndexedTile})"/>
 		public void ConvertAllToIndexed(scoped Span<IndexedTile> destination) {
 			IndexedTile.ConvertAllToIndexed(tiles, destination);
+		}
+
+		/// <inheritdoc cref="DrawSpanOfTilesToViewport{TFormat}(ReadOnlySpan{TFormat}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmap image) {
+			DrawAllToImage(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfTilesToViewport{TFormat}(ReadOnlySpan{TFormat}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmapViewport image) {
+			DrawSpanOfTilesToViewport(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfTilesToViewport{TFormat}(ReadOnlySpan{TFormat}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(TiledIndexedBitmapViewport image) {
+			DrawSpanOfTilesToViewport(tiles, image);
 		}
 	}
 
@@ -150,6 +212,25 @@ public static class TileDataExtensions {
 			ArgumentNullException.ThrowIfNull(tiles);
 			IndexedTile.ConvertAllToIndexed(tiles, destination);
 		}
+
+		/// <inheritdoc cref="DrawSpanOfTilesToViewport{TFormat}(ReadOnlySpan{TFormat}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmap image) {
+			ArgumentNullException.ThrowIfNull(tiles);
+			ArgumentNullException.ThrowIfNull(image);
+			DrawAllToImage(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfTilesToViewport{TFormat}(ReadOnlySpan{TFormat}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmapViewport image) {
+			ArgumentNullException.ThrowIfNull(tiles);
+			DrawSpanOfTilesToViewport(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfTilesToViewport{TFormat}(ReadOnlySpan{TFormat}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(TiledIndexedBitmapViewport image) {
+			ArgumentNullException.ThrowIfNull(tiles);
+			DrawSpanOfTilesToViewport(tiles, image);
+		}
 	}
 
 	extension(scoped ReadOnlySpan<IndexedTile> tiles) {
@@ -162,6 +243,23 @@ public static class TileDataExtensions {
 		public void ConvertAllTo<TFormat>(scoped Span<TFormat> destination) where TFormat : unmanaged, IConvertibleTile<TFormat> {
 			IndexedTile.ConvertAllTo(tiles, destination);
 		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmap image) {
+			ArgumentNullException.ThrowIfNull(image);
+			DrawSpanOfIndexedTilesToViewport(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmapViewport image) {
+			DrawSpanOfIndexedTilesToViewport(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(TiledIndexedBitmapViewport image) {
+			DrawSpanOfIndexedTilesToViewport(tiles, image);
+		}
+
 	}
 
 	extension(scoped Span<IndexedTile> tiles) {
@@ -173,6 +271,22 @@ public static class TileDataExtensions {
 		/// <inheritdoc cref="IndexedTile.ConvertAllTo{TFormat}(ReadOnlySpan{IndexedTile}, Span{TFormat})"/>
 		public void ConvertAllTo<TFormat>(scoped Span<TFormat> destination) where TFormat : unmanaged, IConvertibleTile<TFormat> {
 			IndexedTile.ConvertAllTo(tiles, destination);
+		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmap image) {
+			ArgumentNullException.ThrowIfNull(image);
+			DrawSpanOfIndexedTilesToViewport(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmapViewport image) {
+			DrawSpanOfIndexedTilesToViewport(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(TiledIndexedBitmapViewport image) {
+			DrawSpanOfIndexedTilesToViewport(tiles, image);
 		}
 	}
 
@@ -188,6 +302,25 @@ public static class TileDataExtensions {
 			ArgumentNullException.ThrowIfNull(tiles);
 			IndexedTile.ConvertAllTo(tiles, destination);
 		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmap image) {
+			ArgumentNullException.ThrowIfNull(tiles);
+			ArgumentNullException.ThrowIfNull(image);
+			DrawSpanOfIndexedTilesToViewport(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmapViewport image) {
+			ArgumentNullException.ThrowIfNull(tiles);
+			DrawSpanOfIndexedTilesToViewport(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(TiledIndexedBitmapViewport image) {
+			ArgumentNullException.ThrowIfNull(tiles);
+			DrawSpanOfIndexedTilesToViewport(tiles, image);
+		}
 	}
 
 	extension(scoped ReadOnlySpan<GraphicsTile> tiles) {
@@ -200,6 +333,22 @@ public static class TileDataExtensions {
 		public void ConvertAllTo<TFormat>(scoped Span<TFormat> destination) where TFormat : unmanaged, IConvertibleTile<TFormat> {
 			GraphicsTile.ConvertAllTo(tiles, destination);
 		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmap image) {
+			ArgumentNullException.ThrowIfNull(image);
+			DrawSpanOfGraphicsTilesToViewport(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmapViewport image) {
+			DrawSpanOfGraphicsTilesToViewport(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(TiledIndexedBitmapViewport image) {
+			DrawSpanOfGraphicsTilesToViewport(tiles, image);
+		}
 	}
 
 	extension(scoped Span<GraphicsTile> tiles) {
@@ -211,6 +360,22 @@ public static class TileDataExtensions {
 		/// <inheritdoc cref="GraphicsTile.ConvertAllTo{TFormat}(ReadOnlySpan{GraphicsTile}, Span{TFormat})"/>
 		public void ConvertAllTo<TFormat>(scoped Span<TFormat> destination) where TFormat : unmanaged, IConvertibleTile<TFormat> {
 			GraphicsTile.ConvertAllTo(tiles, destination);
+		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmap image) {
+			ArgumentNullException.ThrowIfNull(image);
+			DrawSpanOfGraphicsTilesToViewport(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmapViewport image) {
+			DrawSpanOfGraphicsTilesToViewport(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(TiledIndexedBitmapViewport image) {
+			DrawSpanOfGraphicsTilesToViewport(tiles, image);
 		}
 	}
 
@@ -225,6 +390,25 @@ public static class TileDataExtensions {
 		public void ConvertAllTo<TFormat>(scoped Span<TFormat> destination) where TFormat : unmanaged, IConvertibleTile<TFormat> {
 			ArgumentNullException.ThrowIfNull(tiles);
 			GraphicsTile.ConvertAllTo(tiles, destination);
+		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmap image) {
+			ArgumentNullException.ThrowIfNull(tiles);
+			ArgumentNullException.ThrowIfNull(image);
+			DrawSpanOfGraphicsTilesToViewport(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(IndexedBitmapViewport image) {
+			ArgumentNullException.ThrowIfNull(tiles);
+			DrawSpanOfGraphicsTilesToViewport(tiles, new TiledIndexedBitmapViewport(image));
+		}
+
+		/// <inheritdoc cref="DrawSpanOfIndexedTilesToViewport(ReadOnlySpan{IndexedTile}, TiledIndexedBitmapViewport)"/>
+		public void DrawAllToImage(TiledIndexedBitmapViewport image) {
+			ArgumentNullException.ThrowIfNull(tiles);
+			DrawSpanOfGraphicsTilesToViewport(tiles, image);
 		}
 	}
 }

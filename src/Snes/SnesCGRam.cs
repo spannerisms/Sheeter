@@ -1,20 +1,33 @@
 ﻿namespace Sheeter.Snes;
 
 /* Not sure I want this class yet.
-
 /// <summary>
 /// Represents a 256-color palette on the SNES.
 /// </summary>
 public sealed class SnesCGRam {
 	const int Length = 256;
-	private PaletteData _values = default;
-	private PaletteColors _colors = default;
+
+	private PaletteData _values;
+	private PaletteColors _colors;
 
 	/// <summary>
 	/// Creates a new instance of the <see cref="SnesCGRam"/> class.
 	/// </summary>
 	public SnesCGRam() {
 
+	}
+
+	private SnesCGRam(SnesCGRam copy) {
+		copy.Values.CopyTo(_values);
+		copy.Colors.CopyTo(_colors);
+	}
+
+	/// <summary>
+	/// Creates a new <see cref="SnesCGRam"/> object with a copy of this instance's data.
+	/// </summary>
+	/// <returns>A new palette.</returns>
+	public SnesCGRam Clone() {
+		return new(this);
 	}
 
 	/// <summary>
@@ -27,45 +40,51 @@ public sealed class SnesCGRam {
 	/// </summary>
 	public ReadOnlySpan<SheetColor> Colors => _colors;
 
+	/// <inheritdoc cref="IPalette.this[int]"/>
+	public SheetColor this[int index] {
+		get => GetColor(index);
+		set => SetColor(index, value);
+	}
+
 	/// <summary>
 	/// Resets every color in this palette to black (0000).
 	/// </summary>
 	public void Clear() {
-		Unsafe.InitBlockUnaligned(ref Unsafe.As<PaletteData, byte>(ref _values), 0, (uint) Unsafe.SizeOf<PaletteData>());
-		Unsafe.InitBlockUnaligned(ref Unsafe.As<PaletteColors, byte>(ref _colors), 0, (uint) Unsafe.SizeOf<PaletteColors>());
+		((Span<SnesColor>) _values).Clear();
+		((Span<SheetColor>) _colors).Clear();
 	}
 
 	/// <summary>
 	/// Gets the color at <paramref name="index"/> as both a <see cref="SnesColor"/> and a <see cref="SheetColor"/>.
 	/// </summary>
-	/// <inheritdoc cref="SetColor(int, SnesColor)" path="//param"/>
+	/// <inheritdoc cref="SetValue(int, SnesColor)" path="//param"/>
 	/// <returns>A tuple containing the value-color pair.</returns>
-	public (SnesColor snes, SheetColor rgb) GetColorAndValue(int index) {
-		ValidateIndex(index);
+	public (SnesColor Snes, SheetColor Rgb) GetColorAndValue(int index) {
+		ThrowIfBadIndex(index);
 
-		return (UnsafeGetSnesColor(index), UnsafeGetSheetColor(index));
+		return (UnsafeGetValue(index), UnsafeGetColor(index));
 	}
 
 	/// <summary>
 	/// Gets the color at <paramref name="index"/> as a <see cref="SheetColor"/>.
 	/// </summary>
-	/// <inheritdoc cref="SetColor(int, SnesColor)" path="//param"/>
+	/// <inheritdoc cref="SetValue(int, SnesColor)" path="//param"/>
 	/// <returns>A tuple containing the value-color pair.</returns>
 	public SheetColor GetColor(int index) {
-		ValidateIndex(index);
+		ThrowIfBadIndex(index);
 
-		return UnsafeGetSheetColor(index);
+		return UnsafeGetColor(index);
 	}
 
 	/// <summary>
 	/// Gets the color at <paramref name="index"/> as a <see cref="SnesColor"/>.
 	/// </summary>
-	/// <inheritdoc cref="SetColor(int, SnesColor)" path="//param"/>
+	/// <inheritdoc cref="SetValue(int, SnesColor)" path="//param"/>
 	/// <returns>A struct containing the color value.</returns>
 	public SnesColor GetValue(int index) {
-		ValidateIndex(index);
+		ThrowIfBadIndex(index);
 
-		return UnsafeGetSnesColor(index);
+		return UnsafeGetValue(index);
 	}
 
 	/// <summary>
@@ -73,63 +92,39 @@ public sealed class SnesCGRam {
 	/// </summary>
 	/// <param name="index">The index to set [0..255].</param>
 	/// <param name="color">The color to add.</param>
-	public void SetColor(int index, SnesColor color) {
-		ValidateIndex(index);
+	public void SetValue(int index, SnesColor color) {
+		ThrowIfBadIndex(index);
 
-		UnsafeSetSnesColor(index, color);
-		UnsafeSetSheetColor(index, color.ToSheetColor());
+		UnsafeGetValue(index) = color;
+		UnsafeGetColor(index) = color.ToSheetColor();
 	}
 
-	/// <inheritdoc cref="SetColor(int, SnesColor)"/>
+	/// <inheritdoc cref="SetValue(int, SnesColor)"/>
 	public void SetColor(int index, SheetColor color) {
-		ValidateIndex(index);
+		ThrowIfBadIndex(index);
 
-		UnsafeSetSnesColor(index, SnesColor.FromRgb(color));
-		UnsafeSetSheetColor(index, color);
+		UnsafeGetValue(index) = SnesColor.FromRgb(color);
+		UnsafeGetColor(index) = color;
 	}
 
-	[MethodImpl(MethodImplOptions.AggressiveInlining)]
-	private static void ValidateIndex(int index) {
+	private static void ThrowIfBadIndex(int index) {
 		if ((uint) index >= Length) {
 			ErrorHelpers.ThrowOutOfRangeArgument("Palette index must be a non-negative number less than 256.");
 		}
 	}
 
-	[MethodImpl(MethodImplOptions.AggressiveInlining)]
-	private void UnsafeSetSnesColor(int index, SnesColor color) {
-		Unsafe.Add(ref Unsafe.As<PaletteData, SnesColor>(ref _values), index) = color;
-	}
-
-	[MethodImpl(MethodImplOptions.AggressiveInlining)]
-	private void UnsafeSetSheetColor(int index, SheetColor color) {
-		Unsafe.Add(ref Unsafe.As<PaletteColors, SheetColor>(ref _colors), index) = color;
-	}
-
-	[MethodImpl(MethodImplOptions.AggressiveInlining)]
-	private ref SnesColor UnsafeGetSnesColor(int index) {
-		return ref Unsafe.Add(ref Unsafe.As<PaletteData, SnesColor>(ref _values), index);
-	}
-
-	[MethodImpl(MethodImplOptions.AggressiveInlining)]
-	private ref SheetColor UnsafeGetSheetColor(int index) {
-		return ref Unsafe.Add(ref Unsafe.As<PaletteColors, SheetColor>(ref _colors), index) ;
-	}
+	private ref SnesColor UnsafeGetValue(int index) => ref _values[(byte) index];
+	private ref SheetColor UnsafeGetColor(int index) => ref _colors[(byte) index];
 
 
 	[InlineArray(Length)]
 	private struct PaletteData {
-		public SnesColor Colors;
+		public SnesColor _values;
 	}
 
 	[InlineArray(Length)]
 	private struct PaletteColors {
-		public SheetColor Colors;
-	}
-
-	[Flags]
-	private enum TransparencyWhen : byte {
-		Never = 0,
-		Always = 1,
+		public SheetColor _values;
 	}
 }
 */

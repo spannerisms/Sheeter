@@ -65,6 +65,7 @@ public struct IndexedTile : ITileData<IndexedTile> {
 	/// <returns>
 	/// <see langword="true"/> if the tile only contains index 0 pixels; otherwise, <see langword="false"/>.
 	/// </returns>
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public readonly bool IsEmpty() {
 		if (Vector512.IsHardwareAccelerated) {
 			return Vector512.EqualsAll(Vector512.Create<byte>(this), Vector512<byte>.Zero);
@@ -407,6 +408,40 @@ public struct IndexedTile : ITileData<IndexedTile> {
 		}
 	}
 
+	/// <summary>
+	/// Tests whether this instance can safely convert to a given format
+	/// without losing 
+	/// </summary>
+	/// <typeparam name="TFormat">The tile format to check.</typeparam>
+	/// <returns><see langword="true"/> if all indices are less than <typeparamref name="TFormat"/>.ColorsPerPixel</returns>
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
+	public readonly bool ValidateFor<TFormat>() where TFormat : unmanaged, IConvertibleTile<TFormat> {
+		byte maxValue = (byte) (TFormat.ColorsPerPixel - 1);
+
+		if (Vector512.IsHardwareAccelerated) {
+			Vector512<byte> test = Vector512.Create<byte>(maxValue);
+
+			return Vector512.GreaterThanOrEqualAny(Vector512.Create<byte>(this), test);
+
+		} else if (Vector256.IsHardwareAccelerated) {
+			Vector256<byte> test = Vector256.Create<byte>(maxValue);
+
+			return Vector256.GreaterThanAny(Vector256.Create(this[..32]), test) ||
+				Vector256.GreaterThanAny(Vector256.Create(this[32..]), test);
+
+		} else if (Vector128.IsHardwareAccelerated) {
+			Vector128<byte> test = Vector128.Create<byte>(maxValue);
+
+			return Vector128.GreaterThanAny(Vector128.Create(this[..8]), test) ||
+				Vector128.GreaterThanAny(Vector128.Create(this[8..16]), test) ||
+				Vector128.GreaterThanAny(Vector128.Create(this[16..24]), test) ||
+				Vector128.GreaterThanAny(Vector128.Create(this[24..]), test);
+
+		} else {
+			return AsSpan().ContainsAnyExceptInRange<byte>(0, maxValue);
+		}
+	}
+
 	internal static void CopyToFlippedScalar(scoped ref readonly byte source, int sourceStride, scoped ref byte dest, int destStride, TileFlip flip) {
 		if (flip is TileFlip.HFlip) {
 			CopyToHFlipped(in source, sourceStride, ref dest, destStride);
@@ -431,183 +466,183 @@ public struct IndexedTile : ITileData<IndexedTile> {
 	/// </remarks>
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	internal static void CopyToScalar(scoped ref readonly byte source, int sourceStride, scoped ref byte dest, int destStride) {
-		ref ulong dw = ref Unsafe.As<byte, ulong>(ref dest);
-		ref ulong sw = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in source));
+		ref ulong destRead = ref Unsafe.As<byte, ulong>(ref dest);
+		ref ulong sourceRead = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in source));
 
-		ulong a, b;
+		ulong rowA, rowB;
 
-		a = Unsafe.AddByteOffset(ref sw, 0 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 1 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 0 * destStride) = a;
-		Unsafe.AddByteOffset(ref dw, 1 * destStride) = b;
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 0 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 1 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 0 * destStride) = rowA;
+		Unsafe.AddByteOffset(ref destRead, 1 * destStride) = rowB;
 
-		a = Unsafe.AddByteOffset(ref sw, 2 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 3 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 2 * destStride) = a;
-		Unsafe.AddByteOffset(ref dw, 3 * destStride) = b;
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 2 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 3 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 2 * destStride) = rowA;
+		Unsafe.AddByteOffset(ref destRead, 3 * destStride) = rowB;
 
-		a = Unsafe.AddByteOffset(ref sw, 4 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 5 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 4 * destStride) = a;
-		Unsafe.AddByteOffset(ref dw, 5 * destStride) = b;
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 4 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 5 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 4 * destStride) = rowA;
+		Unsafe.AddByteOffset(ref destRead, 5 * destStride) = rowB;
 
-		a = Unsafe.AddByteOffset(ref sw, 6 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 7 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 6 * destStride) = a;
-		Unsafe.AddByteOffset(ref dw, 7 * destStride) = b;
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 6 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 7 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 6 * destStride) = rowA;
+		Unsafe.AddByteOffset(ref destRead, 7 * destStride) = rowB;
 	}
 
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	internal static void CopyToHFlipped(scoped ref readonly byte source, int sourceStride, scoped ref byte dest, int destStride) {
-		ref ulong dw = ref Unsafe.As<byte, ulong>(ref dest);
-		ref ulong sw = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in source));
+		ref ulong destRead = ref Unsafe.As<byte, ulong>(ref dest);
+		ref ulong sourceRead = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in source));
 
-		ulong a, b;
+		ulong rowA, rowB;
 
-		a = Unsafe.AddByteOffset(ref sw, 0 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 1 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 0 * destStride) = ReverseEndianness(a);
-		Unsafe.AddByteOffset(ref dw, 1 * destStride) = ReverseEndianness(b);
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 0 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 1 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 0 * destStride) = ReverseEndianness(rowA);
+		Unsafe.AddByteOffset(ref destRead, 1 * destStride) = ReverseEndianness(rowB);
 
-		a = Unsafe.AddByteOffset(ref sw, 2 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 3 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 2 * destStride) = ReverseEndianness(a);
-		Unsafe.AddByteOffset(ref dw, 3 * destStride) = ReverseEndianness(b);
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 2 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 3 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 2 * destStride) = ReverseEndianness(rowA);
+		Unsafe.AddByteOffset(ref destRead, 3 * destStride) = ReverseEndianness(rowB);
 
-		a = Unsafe.AddByteOffset(ref sw, 4 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 5 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 4 * destStride) = ReverseEndianness(a);
-		Unsafe.AddByteOffset(ref dw, 5 * destStride) = ReverseEndianness(b);
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 4 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 5 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 4 * destStride) = ReverseEndianness(rowA);
+		Unsafe.AddByteOffset(ref destRead, 5 * destStride) = ReverseEndianness(rowB);
 
-		a = Unsafe.AddByteOffset(ref sw, 6 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 7 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 6 * destStride) = ReverseEndianness(a);
-		Unsafe.AddByteOffset(ref dw, 7 * destStride) = ReverseEndianness(b);
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 6 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 7 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 6 * destStride) = ReverseEndianness(rowA);
+		Unsafe.AddByteOffset(ref destRead, 7 * destStride) = ReverseEndianness(rowB);
 	}
 
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	internal static void CopyToVFlipped(scoped ref readonly byte source, int sourceStride, scoped ref byte dest, int destStride) {
-		ref ulong dw = ref Unsafe.As<byte, ulong>(ref dest);
-		ref ulong sw = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in source));
+		ref ulong destRead = ref Unsafe.As<byte, ulong>(ref dest);
+		ref ulong sourceRead = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in source));
 
-		ulong a, b; // by writing it this way, we can safely allow a tile to flip itself
+		ulong rowA, rowB; // by writing it this way, we can safely allow a tile to flip itself
 
-		a = Unsafe.AddByteOffset(ref sw, 7 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 0 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 0 * destStride) = a;
-		Unsafe.AddByteOffset(ref dw, 7 * destStride) = b;
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 7 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 0 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 0 * destStride) = rowA;
+		Unsafe.AddByteOffset(ref destRead, 7 * destStride) = rowB;
 
-		a = Unsafe.AddByteOffset(ref sw, 6 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 1 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 1 * destStride) = a;
-		Unsafe.AddByteOffset(ref dw, 6 * destStride) = b;
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 6 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 1 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 1 * destStride) = rowA;
+		Unsafe.AddByteOffset(ref destRead, 6 * destStride) = rowB;
 
-		a = Unsafe.AddByteOffset(ref sw, 5 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 2 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 2 * destStride) = a;
-		Unsafe.AddByteOffset(ref dw, 5 * destStride) = b;
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 5 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 2 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 2 * destStride) = rowA;
+		Unsafe.AddByteOffset(ref destRead, 5 * destStride) = rowB;
 
-		a = Unsafe.AddByteOffset(ref sw, 4 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 3 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 3 * destStride) = a;
-		Unsafe.AddByteOffset(ref dw, 4 * destStride) = b;
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 4 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 3 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 3 * destStride) = rowA;
+		Unsafe.AddByteOffset(ref destRead, 4 * destStride) = rowB;
 	}
 
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	internal static void CopyToVHFlipped(scoped ref readonly byte source, int sourceStride, scoped ref byte dest, int destStride) {
-		ref ulong dw = ref Unsafe.As<byte, ulong>(ref dest);
-		ref ulong sw = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in source));
+		ref ulong destRead = ref Unsafe.As<byte, ulong>(ref dest);
+		ref ulong sourceRead = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in source));
 
-		ulong a, b; // by writing it this way, we can safely allow a tile to flip itself
+		ulong rowA, rowB; // by writing it this way, we can safely allow a tile to flip itself
 
-		a = Unsafe.AddByteOffset(ref sw, 7 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 0 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 0 * destStride) = ReverseEndianness(a);
-		Unsafe.AddByteOffset(ref dw, 7 * destStride) = ReverseEndianness(b);
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 7 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 0 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 0 * destStride) = ReverseEndianness(rowA);
+		Unsafe.AddByteOffset(ref destRead, 7 * destStride) = ReverseEndianness(rowB);
 
-		a = Unsafe.AddByteOffset(ref sw, 6 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 1 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 1 * destStride) = ReverseEndianness(a);
-		Unsafe.AddByteOffset(ref dw, 6 * destStride) = ReverseEndianness(b);
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 6 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 1 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 1 * destStride) = ReverseEndianness(rowA);
+		Unsafe.AddByteOffset(ref destRead, 6 * destStride) = ReverseEndianness(rowB);
 
-		a = Unsafe.AddByteOffset(ref sw, 5 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 2 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 2 * destStride) = ReverseEndianness(a);
-		Unsafe.AddByteOffset(ref dw, 5 * destStride) = ReverseEndianness(b);
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 5 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 2 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 2 * destStride) = ReverseEndianness(rowA);
+		Unsafe.AddByteOffset(ref destRead, 5 * destStride) = ReverseEndianness(rowB);
 
-		a = Unsafe.AddByteOffset(ref sw, 4 * sourceStride);
-		b = Unsafe.AddByteOffset(ref sw, 3 * sourceStride);
-		Unsafe.AddByteOffset(ref dw, 3 * destStride) = ReverseEndianness(a);
-		Unsafe.AddByteOffset(ref dw, 4 * destStride) = ReverseEndianness(b);
+		rowA = Unsafe.AddByteOffset(ref sourceRead, 4 * sourceStride);
+		rowB = Unsafe.AddByteOffset(ref sourceRead, 3 * sourceStride);
+		Unsafe.AddByteOffset(ref destRead, 3 * destStride) = ReverseEndianness(rowA);
+		Unsafe.AddByteOffset(ref destRead, 4 * destStride) = ReverseEndianness(rowB);
 	}
 
 	/// <summary>
 	/// Scalar method for non-contiguous data.
 	/// </summary>
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
-	internal static bool TilesAreEqualScalar(scoped ref readonly byte source, int sourceStride, scoped ref readonly byte dest, int destStride) {
-		ref ulong readA = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in dest));
-		ref ulong readB = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in source));
+	internal static bool TilesAreEqualScalar(scoped ref readonly byte tileA, int strideA, scoped ref readonly byte tileB, int strideB) {
+		ref ulong readA = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in tileA));
+		ref ulong readB = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in tileB));
 
 		return
-			Unsafe.AddByteOffset(ref readA, sourceStride * 0) == Unsafe.AddByteOffset(ref readB, destStride * 0) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 1) == Unsafe.AddByteOffset(ref readB, destStride * 1) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 2) == Unsafe.AddByteOffset(ref readB, destStride * 2) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 3) == Unsafe.AddByteOffset(ref readB, destStride * 3) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 4) == Unsafe.AddByteOffset(ref readB, destStride * 4) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 5) == Unsafe.AddByteOffset(ref readB, destStride * 5) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 6) == Unsafe.AddByteOffset(ref readB, destStride * 6) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 7) == Unsafe.AddByteOffset(ref readB, destStride * 7);
+			Unsafe.AddByteOffset(ref readA, strideA * 0) == Unsafe.AddByteOffset(ref readB, strideB * 0) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 1) == Unsafe.AddByteOffset(ref readB, strideB * 1) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 2) == Unsafe.AddByteOffset(ref readB, strideB * 2) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 3) == Unsafe.AddByteOffset(ref readB, strideB * 3) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 4) == Unsafe.AddByteOffset(ref readB, strideB * 4) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 5) == Unsafe.AddByteOffset(ref readB, strideB * 5) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 6) == Unsafe.AddByteOffset(ref readB, strideB * 6) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 7) == Unsafe.AddByteOffset(ref readB, strideB * 7);
 	}
 
 	/// <summary>
 	/// Scalar method for non-contiguous data.
 	/// </summary>
-	internal static MatchResult MatchesScalar(scoped ref readonly byte source, int sourceStride, scoped ref readonly byte dest, int destStride) {
-		ref ulong readA = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in dest));
-		ref ulong readB = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in source));
+	internal static MatchResult MatchesScalar(scoped ref readonly byte tileA, int strideA, scoped ref readonly byte tileB, int strideB) {
+		ref ulong readA = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in tileA));
+		ref ulong readB = ref Unsafe.As<byte, ulong>(ref Unsafe.AsRef(in tileB));
 
-		if (Unsafe.AddByteOffset(ref readA, sourceStride * 0) == Unsafe.AddByteOffset(ref readB, destStride * 0) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 1) == Unsafe.AddByteOffset(ref readB, destStride * 1) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 2) == Unsafe.AddByteOffset(ref readB, destStride * 2) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 3) == Unsafe.AddByteOffset(ref readB, destStride * 3) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 4) == Unsafe.AddByteOffset(ref readB, destStride * 4) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 5) == Unsafe.AddByteOffset(ref readB, destStride * 5) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 6) == Unsafe.AddByteOffset(ref readB, destStride * 6) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 7) == Unsafe.AddByteOffset(ref readB, destStride * 7)) {
+		if (Unsafe.AddByteOffset(ref readA, strideA * 0) == Unsafe.AddByteOffset(ref readB, strideB * 0) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 1) == Unsafe.AddByteOffset(ref readB, strideB * 1) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 2) == Unsafe.AddByteOffset(ref readB, strideB * 2) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 3) == Unsafe.AddByteOffset(ref readB, strideB * 3) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 4) == Unsafe.AddByteOffset(ref readB, strideB * 4) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 5) == Unsafe.AddByteOffset(ref readB, strideB * 5) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 6) == Unsafe.AddByteOffset(ref readB, strideB * 6) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 7) == Unsafe.AddByteOffset(ref readB, strideB * 7)) {
 			return MatchResult.Same;
 		}
 
-		if (Unsafe.AddByteOffset(ref readA, sourceStride * 0) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 0)) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 1) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 1)) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 2) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 2)) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 3) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 3)) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 4) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 4)) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 5) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 5)) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 6) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 6)) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 7) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 7))) {
+		if (Unsafe.AddByteOffset(ref readA, strideA * 0) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 0)) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 1) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 1)) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 2) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 2)) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 3) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 3)) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 4) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 4)) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 5) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 5)) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 6) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 6)) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 7) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 7))) {
 			return MatchResult.HFlipped;
 		}
 
-		if (Unsafe.AddByteOffset(ref readA, sourceStride * 0) == Unsafe.AddByteOffset(ref readB, destStride * 7) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 1) == Unsafe.AddByteOffset(ref readB, destStride * 6) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 2) == Unsafe.AddByteOffset(ref readB, destStride * 5) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 3) == Unsafe.AddByteOffset(ref readB, destStride * 4) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 4) == Unsafe.AddByteOffset(ref readB, destStride * 3) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 5) == Unsafe.AddByteOffset(ref readB, destStride * 2) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 6) == Unsafe.AddByteOffset(ref readB, destStride * 1) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 7) == Unsafe.AddByteOffset(ref readB, destStride * 0)) {
+		if (Unsafe.AddByteOffset(ref readA, strideA * 0) == Unsafe.AddByteOffset(ref readB, strideB * 7) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 1) == Unsafe.AddByteOffset(ref readB, strideB * 6) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 2) == Unsafe.AddByteOffset(ref readB, strideB * 5) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 3) == Unsafe.AddByteOffset(ref readB, strideB * 4) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 4) == Unsafe.AddByteOffset(ref readB, strideB * 3) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 5) == Unsafe.AddByteOffset(ref readB, strideB * 2) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 6) == Unsafe.AddByteOffset(ref readB, strideB * 1) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 7) == Unsafe.AddByteOffset(ref readB, strideB * 0)) {
 			return MatchResult.VFlipped;
 		}
 
-		if (Unsafe.AddByteOffset(ref readA, sourceStride * 0) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 7)) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 1) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 6)) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 2) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 5)) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 3) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 4)) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 4) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 3)) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 5) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 2)) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 6) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 1)) &&
-			Unsafe.AddByteOffset(ref readA, sourceStride * 7) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, destStride * 0))) {
+		if (Unsafe.AddByteOffset(ref readA, strideA * 0) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 7)) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 1) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 6)) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 2) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 5)) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 3) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 4)) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 4) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 3)) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 5) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 2)) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 6) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 1)) &&
+			Unsafe.AddByteOffset(ref readA, strideA * 7) == ReverseEndianness(Unsafe.AddByteOffset(ref readB, strideB * 0))) {
 			return MatchResult.VHFlipped;
 		}
 

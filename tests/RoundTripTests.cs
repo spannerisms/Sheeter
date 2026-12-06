@@ -4,18 +4,18 @@
 /// Validates that conversion round trips result in the original data.
 /// </summary>
 [TestClass]
-public class RoundTripTests {
+public class TileRoundTripTests {
 	public static void TestRoundTrip<T>() where T : unmanaged, IConvertibleTile<T> {
 		var tiles = Common.GetTestData<T>(10000);
 
 		IndexedTile temp = new();
-		T tmp2 = new();
+		T test = new();
 
 		foreach (ref readonly var tile in tiles) {
 			tile.ToIndexedTile(ref temp);
-			temp.ConvertTo(ref tmp2);
+			temp.ConvertTo(ref test);
 
-			Assert.AreSequenceEqual(tile.AsSpan(), tmp2.AsSpan());
+			Assert.AreSequenceEqual(tile.AsSpan(), test.AsSpan());
 		}
 	}
 

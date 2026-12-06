@@ -18,7 +18,7 @@ public readonly ref struct IndexedTileViewport {
 
 	/// <inheritdoc cref="TileViewport(SheeterBitmap, int, int)"/>
 	public IndexedTileViewport(IndexedBitmap image, int x, int y) {
-		ArgumentNullException.ThrowIfNull(image);
+		IndexedBitmap.ThrowIfDisposedOrNull(image);
 		ErrorHelpers.ThrowIfBadViewport(image.Width, image.Height, x, y, TileDimension, TileDimension);
 
 		int stride = image.BytesPerRow;
@@ -82,6 +82,11 @@ public readonly ref struct IndexedTileViewport {
 
 		return MemoryMarshal.CreateSpan(ref UnsafeGetColor(0, row), 8);
 	}
+
+	private readonly ReadOnlySpan<byte> UnsafeGetRow(int row) {
+		return MemoryMarshal.CreateSpan(ref UnsafeGetColor(0, row), 8);
+	}
+
 
 	/// <inheritdoc cref="IndexedTile.IsEmpty"/>
 	public readonly bool IsEmpty() {
@@ -246,6 +251,14 @@ public readonly ref struct IndexedTileViewport {
 	public void CopyToVHFlipped(GraphicsTile destination) {
 		ArgumentNullException.ThrowIfNull(destination);
 		IndexedTile.CopyToVHFlipped(in _reference, _bytesPerRow, ref destination._indexedTile._tileData, IndexedTile.TileDimension);
+	}
+
+	/// <inheritdoc cref="IndexedTile.ValidateFor()"/>
+	[SkipLocalsInit]
+	public bool ValidateFor<TFormat>() where TFormat : unmanaged, IConvertibleTile<TFormat> {
+		IndexedTile tmp = new();
+		CopyTo(ref tmp);
+		return tmp.ValidateFor<TFormat>();
 	}
 
 	/// <summary>

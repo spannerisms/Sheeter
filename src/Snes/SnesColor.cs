@@ -32,42 +32,42 @@ public readonly struct SnesColor : IEquatable<SnesColor> {
 	/// The low 8-bits of this color.
 	/// </summary>
 	public byte Low {
-		get => (byte) FixBigEndian(_value);
+		get => (byte) MemoryHelpers.FixBigEndian(_value);
 	}
 
 	/// <summary>
 	/// The high 8-bits of this color.
 	/// </summary>
 	public byte High {
-		get => (byte) (FixBigEndian(_value) >> 8);
+		get => (byte) (MemoryHelpers.FixBigEndian(_value) >> 8);
 	}
 
 	/// <summary>
 	/// Gets the 16-bit value that represents this color in SNES CGRAM.
 	/// </summary>
 	public short Value {
-		get => (short) FixBigEndian(_value);
+		get => (short) MemoryHelpers.FixBigEndian(_value);
 	}
 
 	/// <summary>
 	/// Gets the 5-bit red component of this color.
 	/// </summary>
 	public byte Red {
-		get => (byte) (FixBigEndian(_value) & RedMask);
+		get => (byte) (MemoryHelpers.FixBigEndian(_value) & RedMask);
 	}
 
 	/// <summary>
 	/// Gets the 5-bit green component of this color.
 	/// </summary>
 	public byte Green {
-		get => (byte) ((FixBigEndian(_value) & GreenMask) >> 5);
+		get => (byte) ((MemoryHelpers.FixBigEndian(_value) & GreenMask) >> 5);
 	}
 
 	/// <summary>
 	/// Gets the 5-bit blue component of this color.
 	/// </summary>
 	public byte Blue {
-		get => (byte) ((FixBigEndian(_value) & BlueMask) >> 10);
+		get => (byte) ((MemoryHelpers.FixBigEndian(_value) & BlueMask) >> 10);
 	}
 
 	/// <summary>
@@ -75,18 +75,17 @@ public readonly struct SnesColor : IEquatable<SnesColor> {
 	/// </summary>
 	/// <param name="color">15-bit color value</param>
 	public SnesColor(int color) {
-		_value = FixBigEndian((ushort) color);
+		_value = MemoryHelpers.FixBigEndian((ushort) color);
 	}
 
 	/// <inheritdoc cref="SnesColor(int)"/>
 	public SnesColor(short color) {
-		_value = FixBigEndian((ushort) color);
+		_value = MemoryHelpers.FixBigEndian((ushort) color);
 	}
 
 	/// <inheritdoc cref="SnesColor(int)"/>
-	[CLSCompliant(false)]
 	public SnesColor(ushort color) {
-		_value = FixBigEndian(color);
+		_value = MemoryHelpers.FixBigEndian(color);
 	}
 
 	/// <summary>
@@ -97,7 +96,6 @@ public readonly struct SnesColor : IEquatable<SnesColor> {
 	}
 
 	/// <inheritdoc cref="FromRgb(int)"/>
-	[CLSCompliant(false)]
 	public static SnesColor FromRgb(uint rgb) {
 		return new(GetSnesColorValueFromRgb((int) rgb));
 	}
@@ -134,7 +132,7 @@ public readonly struct SnesColor : IEquatable<SnesColor> {
 	/// Returns an integer representing this color as a truncated 24-bit RGB value.
 	/// </summary>
 	public int ToRgbTruncated() {
-		return GetRgb(FixBigEndian(_value));
+		return GetRgb(MemoryHelpers.FixBigEndian(_value));
 	}
 
 	/// <summary>
@@ -179,11 +177,11 @@ public readonly struct SnesColor : IEquatable<SnesColor> {
 	public static explicit operator SnesColor(int a) => new(a);
 	public static explicit operator SnesColor(short a) => new(a);
 
-	public static implicit operator int(SnesColor a) => FixBigEndian(a._value);
-	public static explicit operator short(SnesColor a) => (short) FixBigEndian(a._value);
+	public static implicit operator int(SnesColor a) => MemoryHelpers.FixBigEndian(a._value);
+	public static explicit operator short(SnesColor a) => (short) MemoryHelpers.FixBigEndian(a._value);
 
-	[CLSCompliant(false)] public static explicit operator SnesColor(ushort a) => new(a);
-	[CLSCompliant(false)] public static implicit operator ushort(SnesColor a) => FixBigEndian(a._value);
+	public static explicit operator SnesColor(ushort a) => new(a);
+	public static implicit operator ushort(SnesColor a) => MemoryHelpers.FixBigEndian(a._value);
 
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 
@@ -209,7 +207,6 @@ public readonly struct SnesColor : IEquatable<SnesColor> {
 	}
 
 	/// <inheritdoc cref="GetSnesColorValueFromRgb(int)"/>
-	[CLSCompliant(false)]
 	public static int GetSnesColorValueFromRgb(uint rgb) {
 		return GetSnesColorValueFromRgb((int) rgb);
 	}
@@ -241,7 +238,6 @@ public readonly struct SnesColor : IEquatable<SnesColor> {
 	/// </remarks>
 	/// <param name="argb">The color value to interpolate.</param>
 	/// <returns>The interpolated value.</returns>
-	[CLSCompliant(false)]
 	public static uint Interpolate(uint argb) {
 		return (uint) Interpolate((int) argb);
 	}
@@ -262,7 +258,6 @@ public readonly struct SnesColor : IEquatable<SnesColor> {
 	/// <param name="argb">The color value to truncate.</param>
 	/// <returns>The truncated value.</returns>
 	/// <inheritdoc cref="Interpolate(uint)" path="//remarks"/>
-	[CLSCompliant(false)]
 	public static uint Truncate(uint argb) {
 		return (uint) Truncate((int) argb);
 	}
@@ -275,11 +270,6 @@ public readonly struct SnesColor : IEquatable<SnesColor> {
 	/// <inheritdoc cref="Truncate(uint)"/>
 	public static SheetColor Truncate(SheetColor color) {
 		return (SheetColor) Truncate((uint) color);
-	}
-
-	[MethodImpl(MethodImplOptions.AggressiveInlining)]
-	internal static ushort FixBigEndian(ushort value) {
-		return BitConverter.IsLittleEndian ? value : System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(value);
 	}
 
 	/// <summary>

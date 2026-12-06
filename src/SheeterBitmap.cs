@@ -1,4 +1,5 @@
-﻿using SkiaSharp;
+﻿using System.Diagnostics.CodeAnalysis;
+using SkiaSharp;
 
 namespace Sheeter;
 
@@ -40,6 +41,9 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 	/// <summary>
 	/// Gets the number of bytes in a single row.
 	/// </summary>
+	/// <remarks>
+	/// This value is always 4&#x00D7;<see cref="PixelsPerRow"/>.
+	/// </remarks>
 	public int BytesPerRow { get; private init; }
 
 	/// <summary>
@@ -129,7 +133,9 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 	/// <param name="file">The file to open.</param>
 	public SheeterBitmap(FileInfo file) {
 		ArgumentNullException.ThrowIfNull(file);
+
 		using FileStream stream = file.OpenRead();
+
 		(Width, Height) = GetImage(stream);
 		PixelsPerRow = Width;
 		_ownsPixels = true;
@@ -146,7 +152,7 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 		_ownsPixels = true;
 	}
 
-	private (int width, int height) GetImage(Stream stream) {
+	private (int Width, int Height) GetImage(Stream stream) {
 		using SKCodec codec = SKCodec.Create(stream);
 
 		int width = codec.Info.Width;
@@ -155,8 +161,11 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 		SKImageInfo info = new(width, height, SKColorType.Bgra8888, SKAlphaType.Unpremul);
 
 		_pointer = NativeMemory.AllocRectangle<SheetColor>(width, height);
-	
-		codec.GetPixels(info, (nint) _pointer);
+		SKCodecResult res = codec.GetPixels(info, (nint) _pointer);
+
+		if (res is not SKCodecResult.Success) {
+			ErrorHelpers.ThrowBadImage();
+		}
 
 		return (width, height);
 	}
@@ -194,7 +203,7 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 	/// <exception cref="ObjectDisposedException"/>
 	private ref SheetColor UnsafeGetPixel(int x, int y) {
 		ObjectDisposedException.ThrowIf(_disposed, this);
-		return ref _pointer[(y * BytesPerRow) + x];
+		return ref _pointer[(y * PixelsPerRow) + x];
 	}
 
 	/// <summary>
@@ -275,10 +284,27 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 	}
 
 	/// <summary>
+	/// Indexes every color in this instance and copies it to the destination.
+	/// </summary>
+	/// <param name="paletteSet">The palette set to index colors from.</param>
+	/// <param name="destination">The destination to copy graphics to.</param>
+	/// <exception cref="ArgumentException">If the destination is too small to contain the image.</exception>
+	public void IndexAndCopyTo(IndexedBitmapViewport destination, IPalette paletteSet) {
+		new BitmapViewport(this).IndexAndCopyTo(destination, paletteSet);
+		GC.KeepAlive(this);
+	}
+
+	/// <summary>
 	/// Finalizer.
 	/// </summary>
 	~SheeterBitmap() {
 		Dispose(false);
+	}
+
+	[StackTraceHidden]
+	internal static void ThrowIfDisposedOrNull([NotNull] SheeterBitmap? image) {
+		ArgumentNullException.ThrowIfNull(image);
+		ObjectDisposedException.ThrowIf(image._disposed, image);
 	}
 
 	/// <inheritdoc/>

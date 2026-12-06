@@ -48,7 +48,7 @@ public readonly ref struct TiledBitmapViewport {
 	/// <param name="tilesHeight">The height of the tilemap in tiles.</param>
 	/// <exception cref="ArgumentOutOfRangeException">If the viewport escapes the bounds of the source.</exception>
 	public TiledBitmapViewport(SheeterBitmap image, int x, int y, int tilesWidth, int tilesHeight) {
-		ArgumentNullException.ThrowIfNull(image);
+		SheeterBitmap.ThrowIfDisposedOrNull(image);
 		ErrorHelpers.ThrowIfBadTiledViewport(image.Width, image.Height, x, y, tilesWidth, tilesHeight);
 
 		Width = tilesWidth;
@@ -76,7 +76,7 @@ public readonly ref struct TiledBitmapViewport {
 	/// </summary>
 	/// <param name="image">The image to tile.</param>
 	public TiledBitmapViewport(SheeterBitmap image) {
-		ArgumentNullException.ThrowIfNull(image);
+		SheeterBitmap.ThrowIfDisposedOrNull(image);
 
 		Width = image.Width / TileDimension;
 		Height = image.Height / TileDimension;
@@ -136,11 +136,14 @@ public readonly ref struct TiledBitmapViewport {
 	/// <returns>A new array of <see cref="IndexedTile"/> structs.</returns>
 	public IndexedTile[] CreateIndexedTiles(IPalette paletteSet) {
 		ArgumentNullException.ThrowIfNull(paletteSet);
+
 		IndexedTile[] ret = GC.AllocateUninitializedArray<IndexedTile>(TileCount);
 
-		int tileIndex = 0;
+		ref IndexedTile tile = ref MemoryMarshal.GetArrayDataReference(ret);
+
 		foreach (TileViewport sourceTile in this) {
-			sourceTile.IndexTile(ref ret[tileIndex++], paletteSet);
+			sourceTile.IndexTile(ref tile, paletteSet);
+			tile = ref Unsafe.Add(ref tile, 1);
 		}
 
 		return ret;

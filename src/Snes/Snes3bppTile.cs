@@ -75,14 +75,13 @@ public struct Snes3bppTile : IConvertibleTile<Snes3bppTile> {
 
 	/// <inheritdoc cref="Packed1bppTile.Widen(ref Packed2bppTile)"/>
 	public readonly void Widen(scoped ref Snes4bppTile destination) {
-		if (Vector128.IsHardwareAccelerated) { // Vector128 codegen seems better, so it should be preferred
+		// Vector256 has worse code gen
+		// And everything that supports 256 supports 128
+		if (Vector128.IsHardwareAccelerated) {
 			WidenVector128(ref destination);
 
-		} else if (Vector256.IsHardwareAccelerated) {
-			WidenVector256(ref destination);
-
 		} else {
-			WidenFallback(ref destination);
+			WidenScalar(ref destination);
 		}
 	}
 
@@ -96,35 +95,13 @@ public struct Snes3bppTile : IConvertibleTile<Snes3bppTile> {
 	/// <summary>
 	/// Remapping vector.
 	/// </summary>
-	private static readonly Vector256<byte> To4bppShuffler =
-		Vector256.Create((byte)
-			0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
-			0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
-
-			0x10, 0x1F, 0x11, 0x1F, 0x12, 0x1F, 0x13, 0x1F,
-			0x14, 0x1F, 0x15, 0x1F, 0x16, 0x1F, 0x17, 0x1F
-		);
-
-	/// <summary>
-	/// Remapping vector.
-	/// </summary>
 	private static readonly Vector128<byte> To4bppShufflerTop =
 		Vector128.Create((byte)
 			0x0, 0xF, 0x1, 0xF, 0x2, 0xF, 0x3, 0xF,
 			0x4, 0xF, 0x5, 0xF, 0x6, 0xF, 0x7, 0xF
 		);
 
-	internal readonly void WidenVector256(scoped ref Snes4bppTile destination) {
-		Vector256<byte> v2 = Vector256.Create(
-			BitConverter.ToUInt64(this),
-			BitConverter.ToUInt64(this[8..]),
-			BitConverter.ToUInt64(this[16..]),
-			0L
-		).AsByte();
-
-		Vector256.Shuffle(v2, To4bppShuffler).CopyTo(destination);
-	}
-
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	internal readonly void WidenVector128(scoped ref Snes4bppTile destination) {
 		// first half is identical to the target format
 		this[..Snes2bppTile.Length].CopyTo(destination);
@@ -135,7 +112,7 @@ public struct Snes3bppTile : IConvertibleTile<Snes3bppTile> {
 		Vector128.Shuffle(v2, To4bppShufflerTop).CopyTo(destination[Snes2bppTile.Length..]);
 	}
 
-	internal readonly void WidenFallback(scoped ref Snes4bppTile destination) {
+	internal readonly void WidenScalar(scoped ref Snes4bppTile destination) {
 		this[..Snes2bppTile.Length].CopyTo(destination);
 
 		Span<ushort> destU16 = MemoryMarshal.Cast<byte, ushort>(destination[Snes2bppTile.Length..]);
@@ -160,14 +137,12 @@ public struct Snes3bppTile : IConvertibleTile<Snes3bppTile> {
 		const ulong EveryOtherRow = 0xFF00_FF00_FF00_FF00;
 		ulong lowPlanes, highPlanes;
 
-		// TODO can this be made SIMD?
-
 		//
 		// rows 0, 1, 2, 3
 		//
 
-		// we'll read and write the first 8 bytes ourselves
-		// because we care about actual the data as well
+		// read and write the first 8 bytes manually,
+		// because the value needs to be manipulated
 		lowPlanes = BinaryPrimitives.ReadUInt64LittleEndian(this);
 		BinaryPrimitives.WriteUInt64LittleEndian(destination, lowPlanes);
 
@@ -189,12 +164,15 @@ public struct Snes3bppTile : IConvertibleTile<Snes3bppTile> {
 
 		lowPlanes = BinaryPrimitives.ReadUInt64LittleEndian(this[8..]);
 		BinaryPrimitives.WriteUInt64LittleEndian(destination[8..], lowPlanes);
+
 		lowPlanes |= lowPlanes << 8;
 		lowPlanes &= EveryOtherRow;
+
 		highPlanes = this[Snes2bppTile.Length + 4] |
 			((ulong) this[Snes2bppTile.Length + 5] << 16) |
 			((ulong) this[Snes2bppTile.Length + 6] << 32) |
 			((ulong) this[Snes2bppTile.Length + 7] << 48);
+
 		highPlanes |= lowPlanes | (highPlanes << 8);
 		BinaryPrimitives.WriteUInt64LittleEndian(destination[24..], highPlanes);
 	}

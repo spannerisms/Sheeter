@@ -1,4 +1,6 @@
-﻿namespace Sheeter;
+﻿using System.Drawing;
+
+namespace Sheeter;
 
 /// <summary>
 /// Provides a view over a rectangular region of an indexed image.
@@ -23,7 +25,7 @@ public readonly ref struct IndexedBitmapViewport {
 
 	/// <inheritdoc cref="BitmapViewport(SheeterBitmap)"/>
 	public IndexedBitmapViewport(IndexedBitmap image) {
-		ArgumentNullException.ThrowIfNull(image);
+		IndexedBitmap.ThrowIfDisposedOrNull(image);
 
 		Width = image.Width;
 		Height = image.Height;
@@ -41,7 +43,7 @@ public readonly ref struct IndexedBitmapViewport {
 
 	/// <inheritdoc cref="BitmapViewport(SheeterBitmap, int, int, int, int)"/>
 	public IndexedBitmapViewport(IndexedBitmap image, int x, int y, int width, int height) {
-		ArgumentNullException.ThrowIfNull(image);
+		IndexedBitmap.ThrowIfDisposedOrNull(image);
 		ErrorHelpers.ThrowIfBadViewport(image.Width, image.Height, x, y, width, height);
 
 		Width = width;
@@ -52,6 +54,16 @@ public readonly ref struct IndexedBitmapViewport {
 		_bytesPerRow = stride;
 		_reference = ref MemoryHelpers.GetPixelRef(ref image.GetPixelsReference(), x, y, stride);
 	}
+
+	/// <inheritdoc cref="BitmapViewport(SheeterBitmap)" path="//summary|//exception"/>
+	/// <param name="image">The source image.</param>
+	/// <param name="bounds">The region to capture.</param>
+	public IndexedBitmapViewport(IndexedBitmap image, Rectangle bounds)
+		: this(image, bounds.Left, bounds.Top, bounds.Width, bounds.Height) { }
+
+	/// <inheritdoc cref="BitmapViewport(SheeterBitmap, Rectangle)"/>
+	public IndexedBitmapViewport(IndexedBitmapViewport image, Rectangle bounds)
+		: this(image, bounds.Left, bounds.Top, bounds.Width, bounds.Height) { }
 
 	/// <inheritdoc cref="BitmapViewport(BitmapViewport, int, int, int, int)"/>
 	public IndexedBitmapViewport(IndexedBitmapViewport image, int x, int y, int width, int height) {
@@ -74,6 +86,16 @@ public readonly ref struct IndexedBitmapViewport {
 	/// <inheritdoc cref="IndexedBitmap.CreateGraphicsTiles()"/>
 	public GraphicsTile[] CreateGraphicsTiles() {
 		return new TiledIndexedBitmapViewport(this).CreateGraphicsTiles();
+	}
+
+	/// <inheritdoc cref="IndexedBitmap.ConvertAllTo{TFormat}()"/>
+	public TFormat[] ConvertAllTo<TFormat>() where TFormat : unmanaged, IConvertibleTile<TFormat> {
+		return new TiledIndexedBitmapViewport(this).ConvertAllTo<TFormat>();
+	}
+
+	/// <inheritdoc cref="IndexedBitmap.ConvertAllTo{TFormat}(Span{TFormat})"/>
+	public void ConvertAllTo<TFormat>(Span<TFormat> destination) where TFormat : unmanaged, IConvertibleTile<TFormat> {
+		new TiledIndexedBitmapViewport(this).ConvertAllTo(destination);
 	}
 
 	/// <summary>

@@ -38,7 +38,7 @@ public readonly ref struct TiledIndexedBitmapViewport {
 
 	/// <inheritdoc cref="TiledBitmapViewport(SheeterBitmap, int, int, int, int)"/>
 	public TiledIndexedBitmapViewport(IndexedBitmap image, int x, int y, int tilesWidth, int tilesHeight) {
-		ArgumentNullException.ThrowIfNull(image);
+		IndexedBitmap.ThrowIfDisposedOrNull(image);
 		ErrorHelpers.ThrowIfBadTiledViewport(image.Width, image.Height, x, y, tilesWidth, tilesHeight);
 
 		Width = tilesWidth;
@@ -70,7 +70,7 @@ public readonly ref struct TiledIndexedBitmapViewport {
 
 	/// <inheritdoc cref="TiledBitmapViewport(SheeterBitmap)"/>
 	public TiledIndexedBitmapViewport(IndexedBitmap image) {
-		ArgumentNullException.ThrowIfNull(image);
+		IndexedBitmap.ThrowIfDisposedOrNull(image);
 
 		Width = image.Width / TileDimension;
 		Height = image.Height / TileDimension;
@@ -110,9 +110,11 @@ public readonly ref struct TiledIndexedBitmapViewport {
 	public IndexedTile[] CreateIndexedTiles() {
 		IndexedTile[] tiles = GC.AllocateUninitializedArray<IndexedTile>(TileCount);
 
-		int tileIndex = 0;
+		ref IndexedTile tile = ref MemoryMarshal.GetArrayDataReference(tiles);
+
 		foreach (IndexedTileViewport sourceTile in this) {
-			sourceTile.CopyTo(ref tiles[tileIndex++]);
+			sourceTile.CopyTo(ref tile);
+			tile = ref Unsafe.Add(ref tile, 1);
 		}
 
 		return tiles;
@@ -133,6 +135,38 @@ public readonly ref struct TiledIndexedBitmapViewport {
 		}
 
 		return tiles;
+	}
+
+	/// <summary>
+	/// Converts all tiles in this image to the specified format.
+	/// </summary>
+	/// <typeparam name="TFormat">The tile format to convert to.</typeparam>
+	/// <returns>A new array of converted tiles.</returns>
+	public TFormat[] ConvertAllTo<TFormat>() where TFormat : unmanaged, IConvertibleTile<TFormat> {
+		TFormat[] tiles = GC.AllocateUninitializedArray<TFormat>(TileCount);
+
+		ConvertAllTo(tiles);
+		ref TFormat tile = ref MemoryMarshal.GetArrayDataReference(tiles);
+
+		foreach (IndexedTileViewport sourceTile in this) {
+			sourceTile.ConvertTo(ref tile);
+			tile = ref Unsafe.Add(ref tile, 1);
+		}
+
+		return tiles;
+	}
+
+	/// <inheritdoc cref="ConvertAllTo{TFormat}()" path="//summary|//remarks|//typeparam"/>
+	/// <param name="destination">The output span for the converted tiles.</param>
+	public void ConvertAllTo<TFormat>(Span<TFormat> destination) where TFormat : unmanaged, IConvertibleTile<TFormat> {
+		ErrorHelpers.ThrowIfDestinationTooShort(TileCount, destination.Length);
+
+		ref TFormat tile = ref MemoryMarshal.GetReference(destination);
+
+		foreach (IndexedTileViewport sourceTile in this) {
+			sourceTile.ConvertTo(ref tile);
+			tile = ref Unsafe.Add(ref tile, 1);
+		}
 	}
 
 	/// <summary>

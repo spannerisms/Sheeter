@@ -10,69 +10,79 @@ public class ReformatTests {
 	public void TestNesToSnes() {
 		var tiles = Nes2bppTile.CreateSpanFromBytes(Common.TestData, 0, 20000);
 
-		Snes2bppTile testA = new();
-		Snes2bppTile testB = new();
+		Snes2bppTile testDirect = new();
+		Snes2bppTile testLong = new();
 		IndexedTile temp = new();
 
 		foreach (ref readonly var tile in tiles) {
-			tile.ConvertToSnes2bpp(ref testA);
+			tile.ConvertToSnes2bpp(ref testDirect);
 			tile.ToIndexedTile(ref temp);
-			temp.ConvertTo(ref testB);
+			temp.ConvertTo(ref testLong);
 
-			Assert.AreSequenceEqual<byte>(testA, testB);
+			Assert.AreSequenceEqual<byte>(testLong, testDirect);
 		}
 	}
 
 	[TestMethod]
-	public void TestNesToSnesScalar() {
+	public void TestNesToSnesVariants() {
+		Common.RequiresVector128();
+
 		var tiles = Nes2bppTile.CreateSpanFromBytes(Common.TestData, 0, 20000);
 
-		Snes2bppTile testA = new();
-		Snes2bppTile testB = new();
+		Snes2bppTile testScalar = new();
+		Snes2bppTile testVector = new();
 
 		foreach (ref readonly var tile in tiles) {
-			ConvertScalar(tile, in testA);
-			tile.ConvertToSnes2bpp(ref testB);
+			ConvertScalar(tile, ref testScalar);
+			ConvertVector(tile, ref testVector);
 
-			Assert.AreSequenceEqual<byte>(testA, testB);
+			Assert.AreSequenceEqual<byte>(testVector, testScalar);
 		}
 
 		[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ConvertToSnesScalar")]
-		extern static void ConvertScalar(in Nes2bppTile tile, in Snes2bppTile dest);
+		extern static void ConvertScalar(in Nes2bppTile tile, ref Snes2bppTile dest);
+
+		[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ConvertToSnesVector128")]
+		extern static void ConvertVector(in Nes2bppTile tile, ref Snes2bppTile dest);
 	}
 
 	[TestMethod]
 	public void TestSnesToNes() {
 		var tiles = Snes2bppTile.CreateSpanFromBytes(Common.TestData, 0, 20000);
 
-		Nes2bppTile testA = new();
-		Nes2bppTile testB = new();
+		Nes2bppTile testDirect = new();
+		Nes2bppTile testLong = new();
 		IndexedTile temp = new();
 
 		foreach (ref readonly var tile in tiles) {
-			tile.ConvertToNes2bpp(ref testA);
+			tile.ConvertToNes2bpp(ref testDirect);
 			tile.ToIndexedTile(ref temp);
-			temp.ConvertTo(ref testB);
+			temp.ConvertTo(ref testLong);
 
-			Assert.AreSequenceEqual<byte>(testA, testB);
+			Assert.AreSequenceEqual<byte>(testLong, testDirect);
 		}
 	}
 
 	[TestMethod]
-	public void TestSnesToNesScalar() {
+	public void TestSnesToNesVariants() {
+		Common.RequiresVector128();
+
 		var tiles = Snes2bppTile.CreateSpanFromBytes(Common.TestData, 0, 20000);
 
-		Nes2bppTile testA = new();
-		Nes2bppTile testB = new();
+		Nes2bppTile testScalar = new();
+		Nes2bppTile testVector = new();
 
 		foreach (ref readonly var tile in tiles) {
-			ConvertScalar(tile, in testA);
-			tile.ConvertToNes2bpp(ref testB);
+			ConvertScalar(tile, ref testScalar);
+			ConvertVector(tile, ref testVector);
 
-			Assert.AreSequenceEqual<byte>(testA, testB);
+			Assert.AreSequenceEqual<byte>(testVector, testScalar);
 		}
 
 		[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ConvertToNesScalar")]
-		extern static void ConvertScalar(in Snes2bppTile tile, in Nes2bppTile dest);
+		extern static void ConvertScalar(in Snes2bppTile tile, ref Nes2bppTile dest);
+
+		[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ConvertToNesVector128")]
+		extern static void ConvertVector(in Snes2bppTile tile, ref Nes2bppTile dest);
 	}
 }

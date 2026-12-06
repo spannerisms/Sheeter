@@ -14,7 +14,8 @@ public readonly ref struct TileViewport {
 	/// </summary>
 	/// <exception cref="ArgumentOutOfRangeException">If the viewport escapes the bounds of the source.</exception>
 	public TileViewport(SheeterBitmap image, int x, int y) {
-		ArgumentNullException.ThrowIfNull(image);
+		SheeterBitmap.ThrowIfDisposedOrNull(image);
+
 		ErrorHelpers.ThrowIfBadViewport(image.Width, image.Height, x, y, TileDimension, TileDimension);
 
 		int pixelsPerRow = image.PixelsPerRow;
