@@ -172,7 +172,6 @@ public readonly record struct TilemapTile {
 		return MemoryHelpers.CreateSpanFromBytes<TilemapTile>(source);
 	}
 
-
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 	public static explicit operator TilemapTile(int a) => new((short) a);
 	public static explicit operator TilemapTile(short a) => new(a);

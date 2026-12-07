@@ -146,12 +146,6 @@ public readonly ref struct TiledIndexedBitmapViewport {
 		TFormat[] tiles = GC.AllocateUninitializedArray<TFormat>(TileCount);
 
 		ConvertAllTo(tiles);
-		ref TFormat tile = ref MemoryMarshal.GetArrayDataReference(tiles);
-
-		foreach (IndexedTileViewport sourceTile in this) {
-			sourceTile.ConvertTo(ref tile);
-			tile = ref Unsafe.Add(ref tile, 1);
-		}
 
 		return tiles;
 	}
