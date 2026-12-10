@@ -252,6 +252,11 @@ public readonly struct SnesColor : IEquatable<SnesColor> {
 		return (SheetColor) Interpolate((int) color);
 	}
 
+	/// <inheritdoc cref="Interpolate(uint)" path="//summary|//returns"/>
+	public static int Interpolate(byte r, byte g, byte b) {
+		return Interpolate((r << 16) | (g << 8) | b);
+	}
+
 	/// <summary>
 	/// Truncates an RGB color by resetting the lower 3 bits of each component.
 	/// </summary>

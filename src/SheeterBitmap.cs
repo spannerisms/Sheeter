@@ -230,10 +230,10 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 	/// Converts this image to a collection of indexed tiles for the given palette set.
 	/// </summary>
 	/// <inheritdoc cref="CreateGraphicsTiles(IPalette)" path="//remarks|//exception"/>
-	/// <param name="paletteSet">The palette set to use.</param>
-	public IndexedTile[] CreateIndexedTiles(IPalette paletteSet) {
+	/// <param name="palette">The palette set to use.</param>
+	public IndexedTile[] CreateIndexedTiles(IPalette palette) {
 		ObjectDisposedException.ThrowIf(_disposed, this);
-		IndexedTile[] ret = new TiledBitmapViewport(this).CreateIndexedTiles(paletteSet);
+		IndexedTile[] ret = new TiledBitmapViewport(this).CreateIndexedTiles(palette);
 		GC.KeepAlive(this);
 		return ret;
 	}
@@ -245,11 +245,11 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 	/// Instances calling this method should verify they have a width and height that are each
 	/// a multiple of 8; otherwise, excess content will be trimmed and lost.
 	/// </remarks>
-	/// <param name="paletteSet">The palette set to use.</param>
+	/// <param name="palette">The palette set to use.</param>
 	/// <returns>A new array of tiles.</returns>
-	public GraphicsTile[] CreateGraphicsTiles(IPalette paletteSet) {
+	public GraphicsTile[] CreateGraphicsTiles(IPalette palette) {
 		ObjectDisposedException.ThrowIf(_disposed, this);
-		GraphicsTile[] ret = new TiledBitmapViewport(this).CreateGraphicsTiles(paletteSet);
+		GraphicsTile[] ret = new TiledBitmapViewport(this).CreateGraphicsTiles(palette);
 		GC.KeepAlive(this);
 		return ret;
 	}
@@ -257,11 +257,11 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 	/// <summary>
 	/// Indexes every color in this instance.
 	/// </summary>
-	/// <param name="paletteSet">The palette set to index colors from.</param>
+	/// <param name="palette">The palette set to index colors from.</param>
 	/// <returns>A new <see cref="IndexedBitmap"/> containing an indexed copy of this instance's pixels.</returns>
-	public IndexedBitmap IndexImage(IPalette paletteSet) {
+	public IndexedBitmap IndexImage(IPalette palette) {
 		ObjectDisposedException.ThrowIf(_disposed, this);
-		ArgumentNullException.ThrowIfNull(paletteSet);
+		ArgumentNullException.ThrowIfNull(palette);
 
 		IndexedBitmap indexedImage = new(Width, Height);
 		byte* writePtr = (byte*) indexedImage.Pointer;
@@ -270,12 +270,12 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 		// fall back to custom enumerator otherwise
 		if (Width == PixelsPerRow) {
 			foreach (SheetColor color in GetPixelSpan()) {
-				*writePtr++ = paletteSet.IndexOf(color);
+				*writePtr++ = palette.IndexOf(color);
 			}
 
 		} else {
 			foreach (SheetColor color in this) {
-				*writePtr++ = paletteSet.IndexOf(color);
+				*writePtr++ = palette.IndexOf(color);
 			}
 		}
 
@@ -286,11 +286,11 @@ public unsafe sealed class SheeterBitmap : IDisposable {
 	/// <summary>
 	/// Indexes every color in this instance and copies it to the destination.
 	/// </summary>
-	/// <param name="paletteSet">The palette set to index colors from.</param>
+	/// <param name="palette">The palette set to index colors from.</param>
 	/// <param name="destination">The destination to copy graphics to.</param>
 	/// <exception cref="ArgumentException">If the destination is too small to contain the image.</exception>
-	public void IndexAndCopyTo(IndexedBitmapViewport destination, IPalette paletteSet) {
-		new BitmapViewport(this).IndexAndCopyTo(destination, paletteSet);
+	public void IndexAndCopyTo(IndexedBitmapViewport destination, IPalette palette) {
+		new BitmapViewport(this).IndexAndCopyTo(destination, palette);
 		GC.KeepAlive(this);
 	}
 

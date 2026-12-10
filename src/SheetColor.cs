@@ -6,7 +6,7 @@
 /// <summary>
 /// Represents a 32-bit ARGB color.
 /// </summary>
-[DebuggerDisplay("ARGB: {_value:X8}")]
+[DebuggerDisplay("{ToString(),nq}")]
 public readonly struct SheetColor : IEquatable<SheetColor> {
 	internal const uint MaxAlpha = 0xFF_00_00_00;
 	internal const uint RgbMask = 0x00_FF_FF_FF;

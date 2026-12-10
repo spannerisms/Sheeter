@@ -132,17 +132,17 @@ public readonly ref struct TiledBitmapViewport {
 	/// <summary>
 	/// Indexes the tiles in this viewport to a new array of indexed tiles using the given palette.
 	/// </summary>
-	/// <param name="paletteSet">The palette set to use.</param>
+	/// <param name="palette">The palette set to use.</param>
 	/// <returns>A new array of <see cref="IndexedTile"/> structs.</returns>
-	public IndexedTile[] CreateIndexedTiles(IPalette paletteSet) {
-		ArgumentNullException.ThrowIfNull(paletteSet);
+	public IndexedTile[] CreateIndexedTiles(IPalette palette) {
+		ArgumentNullException.ThrowIfNull(palette);
 
 		IndexedTile[] ret = GC.AllocateUninitializedArray<IndexedTile>(TileCount);
 
 		ref IndexedTile tile = ref MemoryMarshal.GetArrayDataReference(ret);
 
 		foreach (TileViewport sourceTile in this) {
-			sourceTile.IndexTile(ref tile, paletteSet);
+			sourceTile.IndexTile(ref tile, palette);
 			tile = ref Unsafe.Add(ref tile, 1);
 		}
 
@@ -152,16 +152,16 @@ public readonly ref struct TiledBitmapViewport {
 	/// <summary>
 	/// Indexes the tiles in this viewport to an array of managed indexed tiles using the given palette.
 	/// </summary>
-	/// <param name="paletteSet">The palette set to use.</param>
+	/// <param name="palette">The palette set to use.</param>
 	/// <returns>A new array of <see cref="GraphicsTile"/> objects.</returns>
-	public GraphicsTile[] CreateGraphicsTiles(IPalette paletteSet) {
-		ArgumentNullException.ThrowIfNull(paletteSet);
+	public GraphicsTile[] CreateGraphicsTiles(IPalette palette) {
+		ArgumentNullException.ThrowIfNull(palette);
 		GraphicsTile[] tiles = new GraphicsTile[TileCount];
 
 		int tileIndex = 0;
 		foreach (TileViewport sourceTile in this) {
 			GraphicsTile tmp = new();
-			sourceTile.IndexTile(ref tmp._indexedTile, paletteSet);
+			sourceTile.IndexTile(ref tmp._indexedTile, palette);
 			tiles[tileIndex++] = tmp;
 		}
 

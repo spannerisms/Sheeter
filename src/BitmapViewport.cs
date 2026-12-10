@@ -95,15 +95,15 @@ public readonly ref struct BitmapViewport {
 		: this(image, bounds.Left, bounds.Top, bounds.Width, bounds.Height) { }
 
 	/// <inheritdoc cref="SheeterBitmap.IndexImage(IPalette)"/>
-	public IndexedBitmap IndexImage(IPalette paletteSet) {
-		ArgumentNullException.ThrowIfNull(paletteSet);
+	public IndexedBitmap IndexImage(IPalette palette) {
+		ArgumentNullException.ThrowIfNull(palette);
 
 		IndexedBitmap ret = new(Width, Height);
 
 		ref byte outptr = ref ret.GetPixelsReference();
 
 		foreach (SheetColor color in this) {
-			outptr = paletteSet.IndexOf(color);
+			outptr = palette.IndexOf(color);
 			outptr = ref Unsafe.Add(ref outptr, 1);
 		}
 
@@ -111,8 +111,8 @@ public readonly ref struct BitmapViewport {
 	}
 
 	/// <inheritdoc cref="SheeterBitmap.IndexAndCopyTo(IndexedBitmapViewport, IPalette)"/>
-	public readonly void IndexAndCopyTo(IndexedBitmapViewport destination, IPalette paletteSet) {
-		ArgumentNullException.ThrowIfNull(paletteSet);
+	public readonly void IndexAndCopyTo(IndexedBitmapViewport destination, IPalette palette) {
+		ArgumentNullException.ThrowIfNull(palette);
 
 		ErrorHelpers.ThrowIfViewportMismatch(Width, Height, destination.Width, destination.Height);
 
@@ -121,7 +121,7 @@ public readonly ref struct BitmapViewport {
 			ref byte destinationWrite = ref MemoryHelpers.GetPixelRef(ref destination._reference, 0, y, destination._bytesPerRow);
 
 			for (int x = 0; x < Width; x++) {
-				destinationWrite = paletteSet.IndexOf(currentRead);
+				destinationWrite = palette.IndexOf(currentRead);
 
 				destinationWrite = ref Unsafe.Add(ref destinationWrite, 1);
 				currentRead = ref Unsafe.Add(ref currentRead, 1);
@@ -148,13 +148,13 @@ public readonly ref struct BitmapViewport {
 	}
 
 	/// <inheritdoc cref="SheeterBitmap.CreateIndexedTiles(IPalette)"/>
-	public IndexedTile[] CreateIndexedTiles(IPalette paletteSet) {
-		return new TiledBitmapViewport(this).CreateIndexedTiles(paletteSet);
+	public IndexedTile[] CreateIndexedTiles(IPalette palette) {
+		return new TiledBitmapViewport(this).CreateIndexedTiles(palette);
 	}
 
 	/// <inheritdoc cref="SheeterBitmap.CreateGraphicsTiles(IPalette)"/>
-	public GraphicsTile[] CreateGraphicsTiles(IPalette paletteSet) {
-		return new TiledBitmapViewport(this).CreateGraphicsTiles(paletteSet);
+	public GraphicsTile[] CreateGraphicsTiles(IPalette palette) {
+		return new TiledBitmapViewport(this).CreateGraphicsTiles(palette);
 	}
 
 	/// <summary>

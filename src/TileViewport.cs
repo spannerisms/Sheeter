@@ -85,36 +85,36 @@ public readonly ref struct TileViewport {
 	/// Indexes the colors in this tile and writes them to <paramref name="tile"/>.
 	/// </summary>
 	/// <param name="tile">The destination tile to write indexed data to.</param>
-	/// <param name="paletteSet">The palette set to index from.</param>
-	public void IndexTile(scoped ref IndexedTile tile, IPalette paletteSet) {
-		ArgumentNullException.ThrowIfNull(paletteSet);
+	/// <param name="palette">The palette set to index from.</param>
+	public void IndexTile(scoped ref IndexedTile tile, IPalette palette) {
+		ArgumentNullException.ThrowIfNull(palette);
 
 		ref byte colorPointer = ref tile._tileData;
 		foreach (SheetColor color in this) {
-			colorPointer = paletteSet.IndexOf(color);
+			colorPointer = palette.IndexOf(color);
 			colorPointer = ref Unsafe.Add(ref colorPointer, 1);
 		}
 	}
 
 	/// <inheritdoc cref="IndexTile(ref IndexedTile, IPalette)"/>
-	public void IndexTile(scoped IndexedTileViewport tile, IPalette paletteSet) {
-		ArgumentNullException.ThrowIfNull(paletteSet);
+	public void IndexTile(scoped IndexedTileViewport tile, IPalette palette) {
+		ArgumentNullException.ThrowIfNull(palette);
 
 		int pixelIndex = 0;
 
 		foreach (SheetColor color in this) {
-			tile[pixelIndex++] = paletteSet.IndexOf(color);
+			tile[pixelIndex++] = palette.IndexOf(color);
 		}
 	}
 
 	/// <summary>
 	/// Indexes the colors in this tile and returns a new indexed tile.
 	/// </summary>
-	/// <inheritdoc cref="IndexTile(ref IndexedTile, IPalette)" path="//param[@name='paletteSet']"/>
+	/// <inheritdoc cref="IndexTile(ref IndexedTile, IPalette)" path="//param[@name='palette']"/>
 	/// <returns>A new <see cref="GraphicsTile"/> object.</returns>
-	public GraphicsTile CreateGraphicsTile(IPalette paletteSet) {
+	public GraphicsTile CreateGraphicsTile(IPalette palette) {
 		GraphicsTile ret = new();
-		IndexTile(ref ret._indexedTile, paletteSet);
+		IndexTile(ref ret._indexedTile, palette);
 		return ret;
 	}
 
